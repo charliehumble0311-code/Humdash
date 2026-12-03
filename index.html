@@ -1667,8 +1667,9 @@ function draw(){
     {let cx3=24+IL;const chip=(k,t,v)=>{puIcon(k,cx3,80,now,.62,1);if(t)txt(t,cx3+14,85,11,PU_C[k],'left');cx3+=t?52:30;if(v!==undefined){g.fillStyle='#223';g.fillRect(cx3-52+2,92,40,3);g.fillStyle=PU_C[k];g.fillRect(cx3-52+2,92,40*Math.min(1,v),3)}};
       if(PW.sh)chip('shield','');if(PW.refl)chip('refl','');if(PW.key)chip('key',PW.bon?PW.bcn+'/'+C.bc.length:'');if(PW.mini>0)chip('mini',PW.mini.toFixed(1),PW.mini/6);
       if(PW.x2>0)chip('x2',PW.x2.toFixed(1),PW.x2/5);if(PW.mag>0)chip('mag',PW.mag.toFixed(1),PW.mag/5);if(PW.gl>0)chip('glide',PW.gl.toFixed(1),PW.gl/3);if(PW.slow>0)chip('slow',PW.slow.toFixed(1),PW.slow/2);if(PW.stun>0)chip('stun',PW.stun.toFixed(1),PW.stun/3)}}
-    g.fillStyle='#223';g.fillRect(14+IL,36,W-28-IL-IR,5);g.fillStyle=C.boss?'#ff4d6d':'#2ff';g.fillRect(14+IL,36,(W-28-IL-IR)*Math.min(1,st.x/C.len),5);
-    if(PW.pb0>0&&PW.pb0<100){const bx2=14+IL+(W-28-IL-IR)*PW.pb0/100,pass=st.x/C.len*100>PW.pb0;g.fillStyle=pass?'#5f8':'#fff';g.fillRect(bx2-1.5,31,3,15);if(PW.pb0>=10)txt('BEST '+PW.pb0+'%',bx2,58,10,pass?'#5f8':'#fff')}
+    /* progress bar only while playing: the crash and results screens show the % themselves and put buttons up here */
+    if(state==='run'||state==='pause'){g.fillStyle='#223';g.fillRect(14+IL,36,W-28-IL-IR,5);g.fillStyle=C.boss?'#ff4d6d':'#2ff';g.fillRect(14+IL,36,(W-28-IL-IR)*Math.min(1,st.x/C.len),5);
+    if(PW.pb0>0&&PW.pb0<100){const bx2=14+IL+(W-28-IL-IR)*PW.pb0/100,pass=st.x/C.len*100>PW.pb0;g.fillStyle=pass?'#5f8':'#fff';g.fillRect(bx2-1.5,31,3,15);if(PW.pb0>=10)txt('BEST '+PW.pb0+'%',bx2,58,10,pass?'#5f8':'#fff')}}
     if(state==='run'||state==='pause'){
     g.strokeStyle='#7df';g.lineWidth=2;g.strokeRect(B.pauseBtn[0],B.pauseBtn[1],B.pauseBtn[2],B.pauseBtn[3]);g.fillStyle='#7df';g.fillRect(B.pauseBtn[0]+11,B.pauseBtn[1]+6,4,14);g.fillRect(B.pauseBtn[0]+19,B.pauseBtn[1]+6,4,14);
     if(practice)btnR(cpRect(),'CHECKPOINT [C]','#5f8',13);
@@ -1875,7 +1876,7 @@ function draw(){
       txt(pc+'%',UW/2,170,56,'#ff4d6d');txt(nb?'NEW BEST!':PW.pb0?'best '+PW.pb0+'%':'first try!',UW/2,212,18,nb?'#5f8':'#cde');
       txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');const pl=.65+.35*Math.sin(performance.now()/220);g.globalAlpha=pl;txt('TAP TO RETRY',UW/2,H-40,20,'#ffe14d');g.globalAlpha=1;if(e>350){btnR(B.cMenu,'MENU','#7df',18);btnR(B.cRep,'REPORT A PROBLEM','#ffa24a',13)}}
   }else if((state==='dead'||state==='win')&&performance.now()-endAt>(state==='dead'?650:C.boss&&!PW.koR&&state==='win'?KO_T*1000:300)){
-    g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);if(state==='win'){const tg=g.createLinearGradient(0,0,0,70);tg.addColorStop(0,'rgba(5,8,20,.92)');tg.addColorStop(.75,'rgba(5,8,20,.92)');tg.addColorStop(1,'rgba(5,8,20,0)');g.fillStyle=tg;g.fillRect(-OX,0,W,70)}
+    g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);
     if(practice){
       txt('PRACTICE CLEARED',UW/2,120,36,'#5f8');txt(st.t.toFixed(1)+'s  —  no score or coins in practice',UW/2,160,16,'#9ab');
       txt('tap to run it again',UW/2,H-40,16,'#ffe14d');btnR(B.cMenu,'MENU','#7df',18);
