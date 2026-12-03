@@ -216,6 +216,8 @@ let chMsg='',bountyPay=0,introK=[],introB=0,introNew={},introT=0,infoTab=0,KO=nu
 /* ENDLESS sits one step past the last level, once level 500 is cleared (or in test mode) */
 let endless=false,endNB=false;const lvTop=()=>prog.test||prog.done>=NL?NL+1:Math.min(NL,prog.done+1);
 const lvMove=d=>{lvl=Math.max(1,Math.min(lvTop(),lvl+d))};
+/* after an endless run started from GAME MODES, put the level picker back on a real level */
+const lvFix=()=>{if(lvl>lvTop())lvl=lvTop()};
 const aniMove=d=>{let i=prog.animal;for(let k=0;k<ANI.length;k++){i=(i+d+ANI.length)%ANI.length;if(aniOwned(i))break}prog.animal=i;saveP()};
 const outMove=d=>{let i=prog.outfit,n=OUT.length;for(let k=0;k<n;k++){i=(i+d+n)%n;if(outOpen(i))break}prog.outfit=i;saveP()};
 /* speed: every level starts faster than the last (no plateau) and ramps harder toward the finish */
@@ -788,7 +790,7 @@ function setCp(){
 const cpLv=()=>!practice&&!daily&&!mp&&!endless&&C.n>=200;
 function autoCp(){if(cp||!cpLv()||st.x<C.len*.5||!onG||HZ.length||PW.ko)return;const a=st.x;if(obs.some(o=>o.x+o.w>a-10&&o.x<a+560&&o.t!=='p'&&!o.pu))return;
   cp={x:st.x,t:st.t,y,vy,onG,gt:0,cd:0,jl,gr};PW.cpl=3;sfx('coin');txtFx(st.x+S/2,y-14,'CHECKPOINT','#5f8')}
-function cpBack(){const t=st.t;respawn();st.t=t+1;for(const c of coins)if(c.got&&c.x>cp.x)c.got=0;cn=coins.filter(c=>c.got).length;PW.cpl--;txtFx(st.x+S/2,y-14,'CHECKPOINT  •  '+PW.cpl+' LEFT','#5f8')}
+function cpBack(){const t=st.t;respawn();PW.inv=1.2;st.t=t+1;for(const c of coins)if(c.got&&c.x>cp.x)c.got=0;cn=coins.filter(c=>c.got).length;PW.cpl--;txtFx(st.x+S/2,y-14,'CHECKPOINT  •  '+PW.cpl+' LEFT','#5f8')}
 function respawn(){
   boom(st.x+S/2,y+S/2,40,true);shake=.25;sfx('crash');vib(40);
   const q=cp||{x:0,t:0,y:GY-S,vy:0,onG:true,gt:0,cd:0,jl:1,gr:1};
@@ -1283,18 +1285,18 @@ const stTxt=o=>{if(!o)return['offline','#678'];const l=o.l|0;if(o.s==='p')return
   if(o.s==='x')return[(MODEN[o.k]?MODEN[o.k]+' match':'in a match')+(l?' · level '+l:''),'#ffa24a'];return STN.m};
 const dim=()=>{g.fillStyle='rgba(5,8,20,.82)';g.fillRect(-(W-UW)/2,0,W,H)};
 const GM=[['PRACTICE','#5f8',['Drop checkpoints and','learn any level.','No score or coins.']],['CO-OP','#2ff',['Run the same level','with up to 3 friends.','Retry any time.']],
-  ['DUEL','#ff4d6d',['1 v 1. One life each.','Go furthest to win.','']],['2v2 DUEL','#ffa24a',['Teams of two.','Add up your team\'s','distance to win.']],['ENDLESS','#ffd54a',['One run that never','ends. Speed keeps','rising. How far?']]];
-const endOpen=()=>prog.test||prog.done>=NL;
+  ['DUEL','#ff4d6d',['1 v 1.','One life each.','Furthest wins.']],['2v2 DUEL','#ffa24a',['Teams of two.','Add up your team\'s','distance to win.']],['ENDLESS','#ffd54a',['One run that never','ends. Speed keeps','rising. How far?']]];
+const ENDLV=50,endOpen=()=>prog.test||prog.done>=ENDLV;
 function modesDraw(){const now=performance.now();dim();txt('GAME MODES',30,46,28,'#2ff','left');
   GM.forEach((m,i)=>{const r=B['gm'+i],c=m[1],cx=r[0]+r[2]/2,b=Math.sin(now/300+i)*4;g.fillStyle='rgba(255,255,255,.04)';g.fillRect(r[0],r[1],r[2],r[3]);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(r[0],r[1],r[2],r[3]);
     txt(m[0],cx,r[1]+38,21,c);const gh=(x,yy,a)=>{chNG=true;char(x,yy,34,0,0,.55,a%ANI.length);chNG=false},me=(x,yy)=>char(x,yy,38,prog.outfit,0,1);
     if(i===0){me(cx-10,r[1]+104+b);g.strokeStyle='#5f8';g.lineWidth=3;g.beginPath();g.moveTo(cx+34,r[1]+128);g.lineTo(cx+34,r[1]+80);g.stroke();P('#5f8',[[cx+34,r[1]+80],[cx+54,r[1]+88],[cx+34,r[1]+96]])}
     else if(i===1){gh(cx-40,r[1]+104-b,prog.animal+3);gh(cx+40,r[1]+104-b,prog.animal+7);gh(cx,r[1]+84+b,prog.animal+11);me(cx,r[1]+116+b)}
     else if(i===2){gh(cx-32,r[1]+104-b,prog.animal+3);txt('VS',cx,r[1]+110,14,c);me(cx+32,r[1]+104+b)}
-    else if(i===3){gh(cx-48,r[1]+96-b,prog.animal+3);me(cx-24,r[1]+110+b);txt('VS',cx,r[1]+64,13,c);gh(cx+24,r[1]+110-b,prog.animal+7);gh(cx+48,r[1]+96+b,prog.animal+11)}
-    else{txt('∞',cx,r[1]+96,44,c);me(cx+Math.sin(now/500)*30,r[1]+128+Math.abs(Math.sin(now/180))*-8);if(!endOpen()){g.fillStyle='rgba(5,8,20,.55)';g.fillRect(r[0]+2,r[1]+46,r[2]-4,r[3]-48);txt('LOCKED',cx,r[1]+150,15,'#ffd54a')}}
+    else if(i===3){const sm=(x,yy,a,mine)=>{chNG=!mine;char(x,yy,28,mine?prog.outfit:0,0,mine?1:.55,mine?prog.animal:a%ANI.length);chNG=false};sm(cx-38,r[1]+82-b,prog.animal+3);sm(cx-38,r[1]+124+b,0,1);txt('VS',cx,r[1]+108,13,c);sm(cx+38,r[1]+82+b,prog.animal+7);sm(cx+38,r[1]+124-b,prog.animal+11)}
+    else{txt('∞',cx,r[1]+76,40,c);me(cx+Math.sin(now/500)*30,r[1]+132-Math.abs(Math.sin(now/180))*6);if(!endOpen()){g.fillStyle='rgba(5,8,20,.55)';g.fillRect(r[0]+2,r[1]+46,r[2]-4,r[3]-48);txt('LOCKED',cx,r[1]+150,15,'#ffd54a')}}
     m[2].forEach((t,j)=>txt(t,cx,r[1]+176+j*19,11,'#cde'));if(i>0&&i<4&&!SB_CFG.url)txt('website & app only',cx,r[1]+254,10,'#89a');
-    if(i===4)txt(endOpen()?(prog.endB?'best '+prog.endB+'m':'tap to play'):'clear level 500',cx,r[1]+254,11,endOpen()?'#ffd54a':'#a98')});
+    if(i===4)txt(endOpen()?(prog.endB?'best '+prog.endB+'m':'tap to play'):'clear level '+ENDLV,cx,r[1]+254,11,endOpen()?'#ffd54a':'#a98')});
   btnR(B.back,'BACK','#7df',18)}
 function friendsDraw(){
   dim();txt('FRIENDS',30,40,26,'#2ff','left');
@@ -1372,7 +1374,7 @@ function mpOverlay(){const now=performance.now();
 /* taps */
 function modesAct(px,py){if(inR(B.back,px,py)){state='menu';return}
   if(inR(B.gm0,px,py)){startRun(false,true);return}
-  if(inR(B.gm4,px,py)){if(endOpen()){lvl=NL+1;startRun(false,false)}else toast('Clear level 500 to unlock ENDLESS');return}
+  if(inR(B.gm4,px,py)){if(endOpen()){lvl=NL+1;startRun(false,false)}else toast('Clear level '+ENDLV+' to unlock ENDLESS');return}
   for(const[i,m]of[[1,'t'],[2,'d'],[3,'dd']])if(inR(B['gm'+i],px,py)){
     if(!SB_CFG.url){toast('Co-op and duels work on the HumDash website and app');return}
     if(!myName){state='friends';return}
@@ -2210,8 +2212,9 @@ function draw(){
     if(SB_CFG.url&&prog.done>=5){btnR(B.fr,'FRIENDS','#f3d',12);const fo=frs().filter(f=>frOn(f.id)).length;if(fo){dot(B.fr[0]+B.fr[2]-2,B.fr[1]+2,8,'#5f8');txt(String(fo),B.fr[0]+B.fr[2]-2,B.fr[1]+6,10,'#062')}}
     /* backup reminder for everyone: the online copy is tied to this browser, so clearing it (or iPhone Safari's 7-day clean-up) still loses progress without the code */
     {const nw=!prog.done&&!prog.coins,pl=.6+.4*Math.sin(performance.now()/300);
-      const l2=nw?null:prog.done-(prog.bkd||0)>=(cloudOk?10:3)&&Date.now()-(prog.bkT||0)>(cloudOk?7:3)*864e5?'New progress! Back it up: SETTINGS → SAVE / RESTORE':null;
+      const l2=nw?null:prog.done-(prog.bkd||0)>=(cloudOk?15:5)&&Date.now()-(prog.bkT||0)>7*864e5?'New progress! Back it up: SETTINGS → SAVE / RESTORE':null;
       if(l2){g.globalAlpha=pl;txt(l2,UW-30,60,12,'#ffe14d','right');dot(B.set[0]+B.set[2]-2,B.set[1]+2,5,'#ffe14d');g.globalAlpha=1}}
+    lvFix();
     /* character card */
     panel(30,78,365,212);txt('CHARACTER',212,98,11,'#7df');
     char(212,148,64,prog.outfit,0,1);
@@ -2315,7 +2318,7 @@ function draw(){
     txt('LEADERBOARDS',24,44,26,'#b48cff','left');if(sbName){if(myName){txt('PLAYING AS',780,34,10,'#8a7aa8','right');txt(myName,780,50,13,'#d8c4ff','right')}else btnR(B.bname,'PICK A NAME','#ffe14d',12)}
     /* tabs: LEVELS (any level, with arrows) and DAILY (today's daily level) */
     for(const[k,lb2,on]of[['tabL','LEVELS',!bAT&&bv>0],['tabD','DAILY',!bAT&&bv===0],['tabA','ALL TIME',bAT==='A'],['tabE','ENDLESS',bAT==='E']]){const r=B[k];if(on){g.fillStyle='rgba(180,140,255,.32)';g.fillRect(r[0],r[1],r[2],r[3])}btnR(r,lb2,on?'#fff':'#8a7aa8',14)}
-    if(bAT==='E'){txt('ENDLESS — FARTHEST RUN',UW/2,80,20,'#ffd54a');txt('ENDLESS unlocks after level 500 (one step past it in the level picker)',UW/2,98,11,'#8a7aa8')}
+    if(bAT==='E'){txt('ENDLESS — FARTHEST RUN',UW/2,80,20,'#ffd54a');txt('ENDLESS unlocks after level 50: GAME MODES → ENDLESS',UW/2,98,11,'#8a7aa8')}
     else if(bAT){txt('ALL TIME — MOST POINTS',UW/2,80,20,'#ffe14d');txt('your best score on every level you\'ve cleared, added up',UW/2,98,11,'#8a7aa8')}
     else if(bv){btnR(B.bm10,'-10','#b48cff',14);btnR(B.bv0,'<','#b48cff');btnR(B.bv1,'>','#b48cff');btnR(B.bp10,'+10','#b48cff',14);
       txt('LEVEL '+bv+(bv%10===0?'  BOSS':''),UW/2,87,20,'#fff')}
@@ -2335,7 +2338,7 @@ function draw(){
     else if(bAT){rows=[];txt('Go online to see the all-time board',UW/2,114,12,'#789')}
     else{const src=bv===0?load('hd-'+todays):load('hd-L'+bv);rows=src.slice(0,10).map(r=>({n:'You',s:r.s,t:r.t,w:r.w,me:true}));
       txt('Offline — showing your own runs on this device',UW/2,114,12,'#789')}
-    if(!rows.length&&!(bAT==='A'&&!lbOk))txt(bAT==='E'?'No endless runs yet — clear level 500 to unlock it!':bAT?'No points yet — clear a level to get on the board!':bv===0?'No runs yet today — play the DAILY level from the menu!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
+    if(!rows.length&&!(bAT==='A'&&!lbOk))txt(bAT==='E'?'No endless runs yet — clear level 50 to unlock it!':bAT?'No points yet — clear a level to get on the board!':bv===0?'No runs yet today — play the DAILY level from the menu!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
     rows.forEach((r,i)=>{const yy=146+i*22,col=r.me?'#ffe14d':'#cde';g.fillStyle=r.me?'rgba(180,140,255,.28)':i%2?'rgba(180,140,255,.06)':'rgba(180,140,255,.13)';g.fillRect(44,yy-16,672,21);
       txt('#'+(r0+i+1),60,yy,15,col,'left');const nn=r.n.slice(0,18);txt(nn,110,yy,15,col,'left');nameTags(110+nameW(nn,15)+8,yy-2,r.id,r.n);txt(r.s+(bAT==='E'?'m':' pts'),bAT?560:520,yy,15,col,'right');txt(bAT==='E'?(r.t?r.t.toFixed(1)+'s':''):bAT?r.t+' levels':r.t.toFixed(1)+'s'+(r.w?' ✓':''),700,yy,15,col,'right')});
     /* your own rank stays visible when you've scrolled away from it */
