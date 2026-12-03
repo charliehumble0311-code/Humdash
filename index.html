@@ -24,7 +24,7 @@ body{height:100%;margin:0;background:#070b14;display:flex;align-items:center;jus
 #rot b{font-size:22px;color:#2ff}
 #rot .logo{font-size:54px;font-weight:900;letter-spacing:3px;line-height:1;background:linear-gradient(90deg,#2ff,#7df 45%,#f3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(34,255,255,.45))}
 #rot .tag{font-size:16px;color:#cde;margin-top:-8px}#rot .tag em{font-style:normal;color:#ffe14d;white-space:nowrap}
-#rot .lane{position:relative;width:230px;height:62px;border-bottom:3px solid #2ff;box-shadow:0 9px 8px -8px #f3d;overflow:hidden;margin-bottom:6px}
+#rot .lane{position:relative;width:230px;height:96px;border-bottom:3px solid #2ff;box-shadow:0 9px 8px -8px #f3d;overflow:hidden;margin-bottom:6px}
 #rot .hero{position:absolute;left:40px;bottom:0;width:28px;height:28px;border-radius:7px;background:#ffb44a;animation:hjump 1.2s infinite}
 #rot .hero i{position:absolute;top:8px;right:5px;width:5px;height:5px;border-radius:50%;background:#123;box-shadow:-11px 0 #123}
 #rot .spk{position:absolute;bottom:0;left:230px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:24px solid #b06cff;animation:sslide 1.2s linear infinite}
@@ -32,7 +32,7 @@ body{height:100%;margin:0;background:#070b14;display:flex;align-items:center;jus
 @keyframes sslide{from{left:230px}to{left:-30px}}
 #rot span{font-size:14px;color:#9ab;max-width:280px}
 #rot button{font:inherit;font-size:14px;padding:10px 16px;border-radius:8px;border:2px solid #456;background:transparent;color:#9ab;cursor:pointer}
-@media (prefers-reduced-motion:reduce){#rot .ph{animation:none;transform:rotate(-90deg)}#rot .hero,#rot .spk{animation:none}#rot .spk{left:150px}}
+@media (prefers-reduced-motion:reduce){#rot .ph{animation:none;transform:rotate(-90deg)}}
 @media (max-height:560px){#rot .lane,#rot span{display:none}#rot .logo{font-size:40px}}
 canvas{display:block;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #rp{position:fixed;inset:0;background:rgba(3,5,12,.86);display:none;align-items:center;justify-content:center;z-index:5;padding:16px;box-sizing:border-box}
@@ -56,7 +56,7 @@ canvas{display:block;touch-action:none;user-select:none;-webkit-tap-highlight-co
 #rp .lock{font-size:13px;color:#ffe14d;margin:10px 0 0;line-height:1.4}
 </style></head><body>
 <canvas id="c" width="800" height="450"></canvas><div id="sa"></div>
-<div id="rot" role="dialog" aria-label="HumDash: turn your phone sideways to play"><div class="logo">HUMDASH</div><div class="tag">Jump. Ghost. Dash. <em>Don't stop.</em></div><div class="lane"><i class="hero"><i></i></i><i class="spk"></i></div><div class="ph"></div><b>Tilt to play</b><span>500 levels, 10 bosses and an endless run. Turn your phone sideways to start.</span><button id="rotX" type="button">Play in portrait anyway</button></div>
+<div id="rot" role="dialog" aria-label="HumDash: turn your phone sideways to play"><div class="logo">HUMDASH</div><div class="tag">Jump. Ghost. Dash. <em>Don't stop.</em></div><div class="lane"><canvas id="rotc" width="230" height="96"></canvas></div><div class="ph"></div><b>Tilt to play</b><span>500 levels, 10 bosses and an endless run. Turn your phone sideways to start.</span><button id="rotX" type="button">Play in portrait anyway</button></div>
 <div id="rp" role="dialog" aria-modal="true" aria-labelledby="rpT"><div class="pn">
 <h2 id="rpT">Report this level</h2><div class="sub" id="rpS"></div>
 <div class="chips" id="rpC"></div>
@@ -1566,6 +1566,19 @@ function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 function tag(t,x,y,c){g.font='bold 11px ui-monospace,Menlo,monospace';const w=g.measureText(t).width+12;g.fillStyle='rgba(5,8,20,.8)';rr(x-w/2,y-11,w,16,6);g.strokeStyle='rgb('+c+')';g.lineWidth=1.5;g.strokeRect(x-w/2,y-11,w,16);txt(t,x,y+1,11,'#fff')}
 /* ---------- HumDash's own obstacle art ---------- */
 /* crystal shard: a faceted gem cluster growing out of a small rock (the hitbox is unchanged) */
+/* title screen (phone held upright): the player's own character and outfit jumping the real game spikes.
+   Drawn with the game's own art into a corner of the hidden game canvas, then copied into the small title canvas. */
+const RCW=230,RCH=96;
+function rotDraw(n){const rc=document.getElementById('rotc'),ro=document.getElementById('rot');if(!rc||!ro||!ro.classList.contains('on'))return;
+  const dpr=Math.min(2.5,window.devicePixelRatio||1),pw=Math.round(RCW*dpr),ph=Math.round(RCH*dpr);if(rc.width!==pw||rc.height!==ph){rc.width=pw;rc.height=ph;rc.style.width=RCW+'px';rc.style.height=RCH+'px'}
+  if(cv.width<pw||cv.height<ph)return;
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,P=1300,f=still?.3:(n%P)/P,sc=.72,L=RCW/sc,
+    sx=L+20-(L+90)*f,air=f>.48&&f<.86?(f-.48)/.38:-1,jh=air<0?0:72*Math.sin(Math.PI*air),rt=air<0?0:air*Math.PI/2;
+  g.save();g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,RCW,RCH);g.translate(0,RCH-2-GY*sc);g.scale(sc,sc);
+  crystal(sx,40,42,(200+Math.floor(n/P)*47)%360);
+  if(prog.trail!=='none')for(let i=0;i<5;i++){const tx=70-i*13-(n/40%13),ty=GY-S/2-jh+(i%2?5:-5);g.globalAlpha=.5-i*.09;g.fillStyle=trailCol();g.fillRect(tx-3,ty-3,6,6)}g.globalAlpha=1;
+  char(90,GY-S/2-jh,S,prog.outfit,rt,1);
+  g.restore();const rx=rc.getContext('2d');rx.clearRect(0,0,pw,ph);rx.drawImage(cv,0,0,pw,ph,0,0,pw,ph)}
 function crystal(sx,w,h,hu){const b=GY,cx=sx+w/2,big=h>60;
   const side=(x0,hh,ww,l1,l2)=>{g.fillStyle='hsl('+hu+',85%,'+l1+'%)';g.beginPath();g.moveTo(x0-ww/2,b-4);g.lineTo(x0-ww*.18,b-hh*.78);g.lineTo(x0,b-hh);g.lineTo(x0,b-4);g.fill();
     g.fillStyle='hsl('+(hu+25)+',90%,'+l2+'%)';g.beginPath();g.moveTo(x0,b-4);g.lineTo(x0,b-hh);g.lineTo(x0+ww*.2,b-hh*.74);g.lineTo(x0+ww/2,b-4);g.fill()};
@@ -2535,7 +2548,7 @@ function loop(n){
   if(shake>0)shake-=d;
   try{
     if(state==='win'&&winT&&!prog.calm){const now=performance.now();if(now-winT<4500+(C.boss&&!PW.koR?KO_T*1000:0)&&now-winT>(C.boss&&!PW.koR?KO_T*1000:0)&&now>nextB){nextB=now+240+Math.random()*160;const sx=80+Math.random()*(W-160),sy=70+Math.random()*190;boom(st.x-160+sx,sy,34+(Math.random()*20|0),true);flash=.4;flashC=(Math.random()*360)|0;flashX=sx;flashY=sy;sfx('coin');vib(8)}}
-    mpTick(n);updFx(d);draw();
+    mpTick(n);updFx(d);draw();rotDraw(n);
     if(flash>0&&prog.calm)flash=0;
     if(flash>0){flash-=d*1.3;try{g.save();g.setTransform(K,0,0,K,0,0);const gr2=g.createRadialGradient(flashX,flashY,0,flashX,flashY,420);gr2.addColorStop(0,'hsla('+flashC+',100%,70%,'+Math.min(1,flash*1.2)+')');gr2.addColorStop(1,'hsla('+flashC+',100%,50%,0)');g.globalCompositeOperation='lighter';g.fillStyle=gr2;g.fillRect(0,0,W,H);g.restore()}catch(e){flash=0}}
   }catch(e){console.error(e)}
