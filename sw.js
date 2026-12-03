@@ -1,6 +1,6 @@
 /* HumDash offline support. The game page is fetched fresh when online, skipping the phone's HTTP cache, (so updates arrive straight away)
    and served from the cache when offline. Online scores and saves (Supabase) are never cached. */
-const V='hd-09d941ce1d',CORE=['./','index.html','manifest.webmanifest?v=0f7f01e5','icons/icon-192.png?v=0f7f01e5','icons/icon-512.png?v=0f7f01e5','icons/icon-maskable-512.png?v=0f7f01e5','icons/apple-touch-icon.png?v=0f7f01e5','icons/favicon.png?v=0f7f01e5','chars/bear.png','chars/cow.png','chars/fox.png','chars/lion.png','chars/penguin.png','chars/turtle.png','chars/wolf.png'];
+const V='hd-3f458b82ef',CORE=['./','index.html','manifest.webmanifest?v=0f7f01e5','icons/icon-192.png?v=0f7f01e5','icons/icon-512.png?v=0f7f01e5','icons/icon-maskable-512.png?v=0f7f01e5','icons/apple-touch-icon.png?v=0f7f01e5','icons/favicon.png?v=0f7f01e5','chars/bear.png','chars/cow.png','chars/fox.png','chars/lion.png','chars/penguin.png','chars/turtle.png','chars/wolf.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

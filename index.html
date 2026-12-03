@@ -524,24 +524,24 @@ function gen(){
     const sp=spAt(x);
     if(C.pz&&!flip&&!fast&&x>1500&&x<C.len-2600&&x-lp>(C.lt==='speed'?900:1800)&&x-lz>900&&(r()<C.pz||(firstSp&&x>C.len*.3))){
       const m=C.n>=20&&r()<Math.min(.6,.15+.006*C.n)?1.4:1.2,q={t:'p',x:x-D/2,w:30,m};
-      if(firstSp){q.hint={k:'speed',t:'SPEED PORTAL! You go faster until the white portal'};ht.push(q);firstSp=false}
+      if(firstSp){q.hint={k:'speed',t:'SPEED GATE! You go faster until the white gate'};ht.push(q);firstSp=false}
       o.push(q);fast={a:x-D/2-S,b:Infinity,m};C.sz.push(fast);pEnd=x+1400+r()*1000;x+=D/2;lp=x;continue}
     if(fast&&(x>=pEnd||x>=C.len-1300)){o.push({t:'p',x:x-D/2,w:30,m:1});fast.b=x-D/2-S;fast=null;x+=D/2;lp=x;continue}
     if(C.grav&&!flip&&!fast&&x-lp>900&&x>1800&&x<C.len-3500&&x-lz>(C.lt==='grav'?1100:2200)&&(r()<C.gz||firstPortal&&x>Math.min(C.len*.35,C.len-4200))){
-      const q={t:'v',x,w:30,g:-1};if(firstPortal){q.hint={k:'portal',t:'GRAVITY PORTAL! Gravity flips - jump the other way'};ht.push(q);firstPortal=false}
+      const q={t:'v',x,w:30,g:-1};if(firstPortal){q.hint={k:'portal',t:'FLIP GATE! You flip to the ceiling - jump the other way'};ht.push(q);firstPortal=false}
       o.push(q);flip=true;zEnd=x+1500+r()*900;x+=D;lz=x;continue}
     if(flip&&x>=zEnd){o.push({t:'v',x,w:30,g:1});flip=false;x+=D;lz=x;continue}
     /* ---- power-ups: own random stream so the obstacle sequence stays the same ---- */
     const hintOnce=(q,k,t)=>{if(!seen[k]){seen[k]=1;q.hint={k:'pu_'+k,t};ht.push(q)}};
     if(!C.boss&&!flip&&x>1500&&x<C.len-2000&&x-lastPat>2400&&x-lp>=2*D&&x-lz>=2*D){const roll=r2();
       if(C.n>=15&&roll<.1&&!pU.pad){pU.pad=1; /* jump pad launches you over a spike field */
-        const q={t:'pad',x,w:44,pu:1};hintOnce(q,'pad','JUMP PAD! Run over it to launch high over the spikes');o.push(q);
+        const q={t:'pad',x,w:44,pu:1};hintOnce(q,'pad','SPRING! Run over it to bounce high over the spikes');o.push(q);
         const dist=sp*.9;for(let xx=x+150;xx<x+dist-120;xx+=90)ob('s',xx,S,S);
         for(let k=1;k<=4;k++){const tt=k/5*.9,hx=x+22+sp*tt,hy=GY-S/2-(1080*tt-1200*tt*tt);c.push({x:hx,y:hy})}
         lastPat=x;x=(Math.ceil((x+dist)/D)+2)*D;continue}
       if(C.n>=25&&roll>=.1&&roll<.18&&!pU.orb){pU.orb=1; /* jump orb over a long pit */
         const L=Math.min(Math.round(sp*.8/S),9)*S+S;for(let xx=x;xx<x+L;xx+=S)ob('s',xx,S,S);
-        const q={t:'orb',x:x+sp*.38-18,w:36,oy:GY-150,pu:1};hintOnce(q,'orb','JUMP ORB! Tap while touching the ring for an extra jump');o.push(q);c.push({x:x+sp*.38,y:GY-215});
+        const q={t:'orb',x:x+sp*.38-18,w:36,oy:GY-150,pu:1};hintOnce(q,'orb','BOUNCE BUBBLE! Tap while touching the bubble for an extra jump');o.push(q);c.push({x:x+sp*.38,y:GY-215});
         lastPat=x;x=(Math.ceil((x+L)/D)+2)*D;continue}
       if(C.n>=20&&roll>=.18&&roll<.24&&!pU.dash){pU.dash=1; /* dash arrow in the air over spaced spikes */
         const q={t:'pu',k:'dash',x,w:32,oy:GY-105,pu:1};hintOnce(q,'dash','DASH ARROW! Jump into it to zoom forward');o.push(q);
@@ -854,10 +854,10 @@ const LZ=ty=>ty?.55:.3;
 function bossAtks(c){const a=[];if(c.lasers)a.push('atk_l');if(c.dbl)a.push('atk_dl');if(c.meteors)a.push('atk_m');for(const k of c.sk)a.push('atk_'+k);return a}
 const bossCache={};
 function bossAtksAt(n){if(bossCache[n])return bossCache[n];const sl=lvl,sd=daily;lvl=n;daily=false;const c=cfg();lvl=sl;daily=sd;return bossCache[n]=bossAtks(c)}
-const PU_SHORT={pad:'Launches you over spike fields',orb:'Tap in the ring for an extra jump',dash:'Jump in to zoom forward',mini:'Go tiny for 6s',shield:'Saves you from one hit',gref:'Recharges GHOST instantly',glide:'Fall slowly for 3s',x2:'Double points for 5s',slow:'Slow motion for 2s',mag:'Pulls in tokens for 5s',key:'Opens a bonus room after the flag',refl:'Bounces the next laser at the boss',stun:'Boss stops attacking for 3s'};
+const PU_SHORT={pad:'Launches you over spike fields',orb:'Tap in the bubble for an extra jump',dash:'Jump in to zoom forward',mini:'Go tiny for 6s',shield:'Saves you from one hit',gref:'Recharges GHOST instantly',glide:'Fall slowly for 3s',x2:'Double points for 5s',slow:'Slow motion for 2s',mag:'Pulls in tokens for 5s',key:'Opens a bonus room after the flag',refl:'Bounces the next laser at the boss',stun:'Boss stops attacking for 3s'};
 const PU_LV={pad:15,orb:25,dash:20,mini:30,shield:40,gref:10,glide:18,x2:20,slow:35,mag:40,key:10,refl:'boss',stun:'boss'};
-const PU_INFO={pad:['JUMP PAD','Run over the pink pad to launch high over a field of spikes.'],orb:['JUMP ORB','Tap while touching the yellow ring for an extra jump over pits.'],dash:['DASH ARROW','Jump into the arrow to zoom forward in a straight line.'],mini:['SHRINK POTION','Go tiny for 6 seconds - much easier to dodge spikes and attacks.'],shield:['SHIELD','A bubble that saves you from one hit.'],gref:['GHOST REFILL','Instantly recharges your GHOST.'],glide:['FEATHER','Fall slowly for 3 seconds.'],x2:['DOUBLE POINTS','Tokens and close calls count double for 5 seconds.'],slow:['SLOW-MO','Everything slows down for 2 seconds.'],mag:['MAGNET','Pulls in nearby tokens for 5 seconds.'],key:['BONUS KEY','Grab it to open a secret bonus room after the flag.'],refl:['REFLECTOR','Your next boss laser bounces back and hurts the boss.'],stun:['STUN ORB','The boss stops attacking for 3 seconds.']};
-const PU_C={atk_l:'#ff4d6d',atk_dl:'#ff4d6d',atk_m:'#ff8a2a',atk_z:'#ffe14d',atk_f:'#9ef',atk_r:'#d9b07a',atk_t:'#9cf',pad:'#ff5ad8',orb:'#ffe14d',mini:'#8f6',shield:'#7cf',refl:'#dff',stun:'#c8f',gref:'#b9f',glide:'#fff',x2:'#ffe14d',slow:'#8ef',mag:'#f66',key:'#ffd23a',dash:'#2ff'};
+const PU_INFO={pad:['SPRING','Run over the spring to bounce high over a field of spikes.'],orb:['BOUNCE BUBBLE','Tap while touching the bubble for an extra jump over pits.'],dash:['DASH ARROW','Jump into the arrow to zoom forward in a straight line.'],mini:['SHRINK POTION','Go tiny for 6 seconds - much easier to dodge spikes and attacks.'],shield:['SHIELD','A bubble that saves you from one hit.'],gref:['GHOST REFILL','Instantly recharges your GHOST.'],glide:['FEATHER','Fall slowly for 3 seconds.'],x2:['DOUBLE POINTS','Tokens and close calls count double for 5 seconds.'],slow:['SLOW-MO','Everything slows down for 2 seconds.'],mag:['MAGNET','Pulls in nearby tokens for 5 seconds.'],key:['BONUS KEY','Grab it to open a secret bonus room after the flag.'],refl:['REFLECTOR','Your next boss laser bounces back and hurts the boss.'],stun:['STUN ORB','The boss stops attacking for 3 seconds.']};
+const PU_C={atk_l:'#ff4d6d',atk_dl:'#ff4d6d',atk_m:'#ff8a2a',atk_z:'#ffe14d',atk_f:'#9ef',atk_r:'#d9b07a',atk_t:'#9cf',pad:'#ff5a36',orb:'#5ef0ff',mini:'#8f6',shield:'#7cf',refl:'#dff',stun:'#c8f',gref:'#b9f',glide:'#fff',x2:'#ffe14d',slow:'#8ef',mag:'#f66',key:'#ffd23a',dash:'#2ff'};
 /* ---------- boosts: power-ups bought in the shop, for normal levels (not practice or the daily) ----------
    Shield and extra life are only used up when they save you; the others are used up at the start of each run. */
 const BOOST=[
@@ -1157,6 +1157,36 @@ const P=(col,pts)=>{g.fillStyle=col;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(
 function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill()}
 function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 function tag(t,x,y,c){g.font='bold 11px ui-monospace,Menlo,monospace';const w=g.measureText(t).width+12;g.fillStyle='rgba(5,8,20,.8)';rr(x-w/2,y-11,w,16,6);g.strokeStyle='rgb('+c+')';g.lineWidth=1.5;g.strokeRect(x-w/2,y-11,w,16);txt(t,x,y+1,11,'#fff')}
+/* ---------- HumDash's own obstacle art ---------- */
+/* crystal shard: a faceted gem cluster growing out of a small rock (the hitbox is unchanged) */
+function crystal(sx,w,h,hu){const b=GY,cx=sx+w/2,big=h>60;
+  const side=(x0,hh,ww,l1,l2)=>{g.fillStyle='hsl('+hu+',85%,'+l1+'%)';g.beginPath();g.moveTo(x0-ww/2,b-4);g.lineTo(x0-ww*.18,b-hh*.78);g.lineTo(x0,b-hh);g.lineTo(x0,b-4);g.fill();
+    g.fillStyle='hsl('+(hu+25)+',90%,'+l2+'%)';g.beginPath();g.moveTo(x0,b-4);g.lineTo(x0,b-hh);g.lineTo(x0+ww*.2,b-hh*.74);g.lineTo(x0+ww/2,b-4);g.fill()};
+  g.save();g.shadowColor='hsl('+hu+',100%,60%)';g.shadowBlur=10;
+  side(cx-w*.3,h*.5,w*.36,46,30);side(cx+w*.3,h*.58,w*.34,46,30);g.shadowBlur=12;side(cx,h,w*.62,62,40);g.shadowBlur=0;
+  g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=1.5;g.beginPath();g.moveTo(cx-w*.06,b-h*.86);g.lineTo(cx-w*.17,b-h*.3);g.stroke();
+  g.fillStyle='#3b3346';g.beginPath();g.ellipse(cx,b-1,w*.5,big?7:5,0,Math.PI,0);g.fill();g.fillStyle='#5a4f6b';g.beginPath();g.ellipse(cx-w*.12,b-2,w*.18,big?3:2,0,Math.PI,0);g.fill();g.restore()}
+/* brick pillar: rounded stone bricks with a soft top light, no neon outline */
+function brick(sx,w,h,hu){const bt=GY-h,r=6;g.save();
+  g.fillStyle='hsl('+hu+',35%,30%)';g.beginPath();g.moveTo(sx+r,bt);g.arcTo(sx+w,bt,sx+w,GY,r);g.lineTo(sx+w,GY);g.lineTo(sx,GY);g.arcTo(sx,bt,sx+w,bt,r);g.closePath();g.fill();g.clip();
+  const bh=13;for(let row=0,yy=bt;yy<GY;row++,yy+=bh){const off=row%2?13:0;for(let xx=sx-off;xx<sx+w;xx+=26){g.fillStyle='hsl('+(hu+((row*3+Math.round(xx/26))%3)*6)+',40%,'+(row===0?52:40+((row+Math.round(xx/26))%2)*4)+'%)';g.fillRect(xx+1.5,yy+1.5,23,bh-3)}}
+  g.fillStyle='rgba(255,255,255,.22)';g.fillRect(sx,bt,w,3);g.restore()}
+/* bounce bubble: a wobbling soap bubble with a shine */
+function bubble(x,y,r,now){const wb=Math.sin(now/170)*.06;g.save();g.translate(x,y);g.scale(1+wb,1-wb);
+  const bg3=g.createRadialGradient(-r*.3,-r*.3,r*.1,0,0,r);bg3.addColorStop(0,'rgba(220,255,255,.55)');bg3.addColorStop(.7,'rgba(94,240,255,.22)');bg3.addColorStop(1,'rgba(94,240,255,.55)');
+  g.fillStyle=bg3;g.shadowColor='#5ef0ff';g.shadowBlur=14;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.shadowBlur=0;g.strokeStyle='rgba(200,255,255,.9)';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(-r*.38,-r*.42,r*.22,r*.12,-.6,0,7);g.fill();g.beginPath();g.arc(r*.35,r*.3,r*.07,0,7);g.fill();g.restore()}
+/* spring: a metal coil with a red bounce plate */
+function spring(cx,gy,w,now,used){const sq=used?0:(Math.sin(now/110)+1)*2,top=gy-18+sq,hw=w*.32;g.save();
+  g.fillStyle='#5d6470';g.fillRect(cx-hw-3,gy-4,hw*2+6,4);g.strokeStyle='#cfd6e0';g.lineWidth=2.5;g.lineJoin='round';g.beginPath();g.moveTo(cx-hw,gy-4);
+  for(let i=1;i<=5;i++)g.lineTo(cx+(i%2?hw:-hw),gy-4+(top+3-(gy-4))*i/5);g.stroke();
+  g.shadowColor='#ff6a3d';g.shadowBlur=10;g.fillStyle='#ff5a36';rr(cx-hw-5,top-3,hw*2+10,6,3);g.shadowBlur=0;g.fillStyle='rgba(255,255,255,.5)';g.fillRect(cx-hw-1,top-2,hw*2+2,1.5);g.restore()}
+/* gate: two pylons (floor and ceiling) joined by a rippling light beam */
+function gate(x,c,now,seed){const top=CEIL+2,bot=GY-2,pu=.6+.4*Math.sin(now/180+seed);g.save();
+  const bm=g.createLinearGradient(x-12,0,x+12,0);bm.addColorStop(0,'rgba('+c+',0)');bm.addColorStop(.5,'rgba('+c+','+(.28+.15*pu)+')');bm.addColorStop(1,'rgba('+c+',0)');g.fillStyle=bm;g.fillRect(x-12,top+10,24,bot-top-20);
+  g.strokeStyle='rgba('+c+',.9)';g.lineWidth=2;g.shadowColor='rgb('+c+')';g.shadowBlur=10;for(const ph of[0,Math.PI]){g.beginPath();for(let yy=top+10;yy<=bot-10;yy+=6){const xx=x+Math.sin(yy/18+now/160+ph)*5;yy===top+10?g.moveTo(xx,yy):g.lineTo(xx,yy)}g.stroke()}g.shadowBlur=0;
+  for(const[yy,d]of[[top,1],[bot,-1]]){g.fillStyle='#2a3040';rr(x-15,d>0?yy:yy-12,30,12,4);g.fillStyle='rgb('+c+')';g.fillRect(x-9,d>0?yy+9:yy-12,18,3)}
+  g.restore()}
 /* glowing portal ring: outer glow, swirling dashed inner ring, orbiting sparks */
 function portal(x,cy,rx,ry,c,now,seed,used){
   const pu=.6+.4*Math.sin(now/180+seed);g.save();
@@ -1487,8 +1517,8 @@ function puIcon(k,x,y,now,sc,flat){
   else if(k==='atk_f'){glow(14);P('#7df',[[-13,10],[-8,-4],[-3,10]]);P('#e8fbff',[[-5,10],[0,-13],[5,10]]);P('#bff',[[3,10],[8,-2],[13,10]]);g.shadowBlur=0}
   else if(k==='atk_r'){g.rotate(flat?0:-t*3);glow(8);g.fillStyle='#b8946a';g.beginPath();for(let i=0;i<8;i++){const a=i/8*6.283,q=12*(i%2?.84:1);g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill();g.shadowBlur=0;g.strokeStyle='#3a2a1a';g.lineWidth=2;g.stroke()}
   else if(k==='atk_t'){glow(12);g.strokeStyle='#9cf';g.lineWidth=3;g.beginPath();g.arc(0,0,11,0,7);g.stroke();g.shadowBlur=0;const a=flat?.8:t*.8;g.beginPath();g.moveTo(0,0);g.lineTo(0,-8);g.moveTo(0,0);g.lineTo(Math.sin(a)*7,-Math.cos(a)*7*-1);g.stroke()}
-  else if(k==='pad'){glow(16);g.fillStyle='#ff5ad8';g.beginPath();g.ellipse(0,10,16,7,0,Math.PI,0);g.fill();g.shadowBlur=0;g.strokeStyle='#ffb8f0';g.lineWidth=3;for(let i=0;i<2;i++){const ay=-2-i*9-(flat?0:(t*20)%6);g.beginPath();g.moveTo(-7,ay+5);g.lineTo(0,ay-1);g.lineTo(7,ay+5);g.stroke()}}
-  else if(k==='orb'){glow(18);g.strokeStyle='#ffe14d';g.lineWidth=3.5;g.beginPath();g.arc(0,0,12+(flat?0:Math.sin(t*7)),0,7);g.stroke();g.shadowBlur=0;g.fillStyle='rgba(255,225,77,.3)';g.beginPath();g.arc(0,0,9,0,7);g.fill()}
+  else if(k==='pad'){spring(0,12,40,flat?0:t*1000,flat)}
+  else if(k==='orb'){bubble(0,0,13,flat?0:t*1000)}
   else if(k==='mini'){g.rotate(Math.sin(t*3)*.2);glow(14);g.fillStyle='#5fd14a';g.beginPath();g.arc(0,4,8,0,7);g.fill();g.fillRect(-3,-8,6,6);g.shadowBlur=0;
     g.fillStyle='#b5824c';g.fillRect(-4,-12,8,4);g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(-3,2,2.2,0,7);g.fill();
     if(!flat)for(let i=0;i<2;i++){const ph=(t*1.2+i*.5)%1;g.globalAlpha=1-ph;dot(3-i*5,-12-ph*14,2,'#bf9')}}
@@ -1635,29 +1665,23 @@ function draw(){
       const sx=o.x-cx;if(sx>W+120||sx+o.w<-120)continue;
       if(o.t==='p'||o.t==='v'){
         const sp2=o.t==='p',c=sp2?(o.m>1.3?'255,60,220':o.m>1?'80,255,140':'235,240,255'):(o.g<0?'255,154,60':'60,200,255');
-        portal(sx+o.w/2,(CEIL+GY)/2,sp2?17:22,(GY-CEIL)/2-6,c,now,o.x,o.u);
+        gate(sx+o.w/2,c,now,o.x);
         const ry=(GY-CEIL)/2-6,cy=(CEIL+GY)/2,px2=sx+o.w/2;
-        if(sp2){const n2=o.m>1.3?3:o.m>1?2:1,dir=o.m>1?1:-1;g.save();g.beginPath();g.ellipse(px2,cy,15,ry-4,0,0,7);g.clip();
+        if(sp2){const n2=o.m>1.3?3:o.m>1?2:1,dir=o.m>1?1:-1;g.save();g.beginPath();g.rect(px2-14,CEIL+14,28,GY-CEIL-28);g.clip();
           for(let q=0;q<5;q++){const ay=CEIL+30+q*((GY-CEIL-60)/4),ph=((now/260+q*.2)%1);g.globalAlpha=.35+.65*(1-ph);
             for(let k=0;k<n2;k++){const ax=px2+1-dir*(n2-1)*3+dir*(ph*10-5)+dir*k*6;g.strokeStyle='rgb('+c+')';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(ax-dir*4,ay-6);g.lineTo(ax+dir*2,ay);g.lineTo(ax-dir*4,ay+6);g.stroke()}}
           g.restore();g.globalAlpha=1;tag(o.m>1?'x'+o.m:'x1',px2,GY+16,c)}
-        else{g.save();g.beginPath();g.ellipse(px2,cy,20,ry-4,0,0,7);g.clip();const up=o.g<0;
+        else{g.save();g.beginPath();g.rect(px2-14,CEIL+14,28,GY-CEIL-28);g.clip();const up=o.g<0;
           for(let q=0;q<5;q++){const ph=((now/700+q/5)%1),ay=up?GY-6-ph*(GY-CEIL-12):CEIL+6+ph*(GY-CEIL-12);g.globalAlpha=Math.sin(ph*Math.PI);P('rgb('+c+')',up?[[px2-8,ay+6],[px2,ay-6],[px2+8,ay+6]]:[[px2-8,ay-6],[px2,ay+6],[px2+8,ay-6]])}
-          g.restore();g.globalAlpha=1;tag(up?'GRAVITY ▲':'GRAVITY ▼',px2,GY+16,c)}
+          g.restore();g.globalAlpha=1;tag(up?'FLIP ▲':'FLIP ▼',px2,GY+16,c)}
         continue;
       }
-      if(o.t==='pad'){const pc=.6+.4*Math.sin(now/120),cx2=sx+o.w/2;g.save();g.shadowColor='#ff5ad8';g.shadowBlur=18*pc;g.fillStyle='#ff5ad8';g.beginPath();g.ellipse(cx2,GY,o.w/2,10,0,Math.PI,0);g.fill();g.shadowBlur=0;g.fillStyle='#ffd0f4';g.beginPath();g.ellipse(cx2,GY-2,o.w/2-6,4,0,Math.PI,0);g.fill();
-        for(let q=0;q<3;q++){const ph=(now/500+q/3)%1;g.globalAlpha=Math.min(1,1.6*(1-ph));g.strokeStyle='#ffb8f0';g.lineWidth=4;g.lineCap='round';const ay=GY-16-ph*50;g.beginPath();g.moveTo(cx2-9,ay+6);g.lineTo(cx2,ay-2);g.lineTo(cx2+9,ay+6);g.stroke()}g.restore();continue}
-      if(o.t==='orb'){const cx2=sx+18,r0=15+2*Math.sin(now/140);g.save();g.globalAlpha=o.u?.35:1;g.shadowColor='#ffe14d';g.shadowBlur=20;g.strokeStyle='#ffe14d';g.lineWidth=4;g.beginPath();g.arc(cx2,o.oy,r0,0,7);g.stroke();g.shadowBlur=0;
-        g.fillStyle='rgba(255,225,77,.25)';g.beginPath();g.arc(cx2,o.oy,r0-3,0,7);g.fill();if(!o.u){const ph=(now/700)%1;g.globalAlpha=1-ph;g.lineWidth=2;g.beginPath();g.arc(cx2,o.oy,r0+ph*18,0,7);g.stroke()}g.restore();continue}
+      if(o.t==='pad'){spring(sx+o.w/2,GY,o.w,now,o.u);continue}
+      if(o.t==='orb'){if(!o.u)bubble(sx+18,o.oy,17,now);else{g.save();g.globalAlpha=.5;g.strokeStyle='#bff8ff';g.lineWidth=2;for(let q=0;q<6;q++){const a=q*1.047;g.beginPath();g.moveTo(sx+18+Math.cos(a)*12,o.oy+Math.sin(a)*12);g.lineTo(sx+18+Math.cos(a)*19,o.oy+Math.sin(a)*19);g.stroke()}g.restore()}continue}
       if(o.t==='pu'){if(!o.u)puIcon(o.k,sx+16,o.oy,now,1.25);continue}
       if(o.c){g.save();g.translate(0,GY+CEIL);g.scale(1,-1)}
-      if(o.t==='s'){const hu=(Math.floor(o.x/40)*47+200+th.h)%360,sg=g.createLinearGradient(0,GY-o.h,0,GY);sg.addColorStop(0,'hsl('+(hu+40)+',100%,72%)');sg.addColorStop(1,'hsl('+hu+',100%,52%)');
-        g.fillStyle=sg;g.shadowColor='hsl('+hu+',100%,60%)';g.shadowBlur=12;g.beginPath();g.moveTo(sx,GY);g.lineTo(sx+o.w/2,GY-o.h);g.lineTo(sx+o.w,GY);g.fill();g.shadowBlur=0;
-        g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2;g.beginPath();g.moveTo(sx+4,GY-3);g.lineTo(sx+o.w/2,GY-o.h+4);g.stroke()}
-      else if(o.t==='b'){const hu=(Math.floor(o.x/40)*61+120+th.h)%360,bt=GY-o.h,bg2=g.createLinearGradient(0,bt,0,GY);bg2.addColorStop(0,'hsl('+hu+',75%,48%)');bg2.addColorStop(1,'hsl('+(hu+40)+',80%,26%)');
-        g.fillStyle=bg2;g.fillRect(sx,bt,o.w,o.h);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let q=sx+20;q<sx+o.w;q+=20){g.beginPath();g.moveTo(q,bt);g.lineTo(q,GY);g.stroke()}
-        g.fillStyle='hsl('+hu+',100%,75%)';g.fillRect(sx,bt,o.w,4);g.strokeStyle='hsl('+hu+',100%,70%)';g.lineWidth=2;g.shadowColor=g.strokeStyle;g.shadowBlur=8;g.strokeRect(sx,bt,o.w,o.h);g.shadowBlur=0}
+      if(o.t==='s')crystal(sx,o.w,o.h,(Math.floor(o.x/40)*47+200+th.h)%360);
+      else if(o.t==='b')brick(sx,o.w,o.h,(Math.floor(o.x/40)*61+120+th.h)%360);
       else{const tt=now/9,fg=g.createLinearGradient(0,0,0,GY);for(let q=0;q<4;q++)fg.addColorStop(q/3,'hsla('+(((tt+q*70)%360)|0)+',100%,60%,.38)');
         g.fillStyle=fg;g.fillRect(sx,0,o.w,GY);g.strokeStyle='hsl('+((tt%360)|0)+',100%,70%)';g.setLineDash([8,6]);g.lineDashOffset=-tt/3;g.lineWidth=2;g.strokeRect(sx,0,o.w,GY);g.setLineDash([]);g.lineDashOffset=0}
       if(o.c)g.restore();
@@ -1776,7 +1800,7 @@ function draw(){
     if(isB){const bk=(lvl/10-1)%10+1;txt(BOSSN[bk-1],587,190,13,'#fcd')}
     for(let i=0;i<3;i++)star(563+i*24,isB?210:196,9,i<sn?'#ffe14d':'#345');
     txt(lb?'best '+lb.s+' pts':'not cleared yet',587,isB?234:222,11,'#9ab');
-    const sv=spd(lvl);txt('speed '+(sv.base/323).toFixed(2)+'x → '+((sv.base+sv.ramp)/323).toFixed(2)+'x'+(lvl>=5&&!isB?' + portals':''),587,isB?252:242,11,'#fd5');
+    const sv=spd(lvl);txt('speed '+(sv.base/323).toFixed(2)+'x → '+((sv.base+sv.ramp)/323).toFixed(2)+'x'+(lvl>=5&&!isB?' + gates':''),587,isB?252:242,11,'#fd5');
     txt(prog.test?'test mode: any level, unranked':'world: '+th.n+(LTOF(lvl)&&lvl%10?'  •  '+LTN[LTOF(lvl)]+' LEVEL':'')+(lvl%100===0?'  •  BOSS RUSH x'+(lvl/100+1):''),587,isB?272:264,11,prog.test?'#ffa24a':'#9ab');
     /* actions */
     {const r=B.play;g.fillStyle='rgba(95,255,136,.16)';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,'PLAY ▶','#5f8',24)}
@@ -1917,7 +1941,7 @@ function draw(){
     btnR(B.it0,'BASICS',infoTab===0?'#ffe14d':'#7df',13);btnR(B.it1,'BOSSES',infoTab===1?'#ffe14d':'#7df',13);btnR(B.it2,'POWER-UPS',infoTab===2?'#ffe14d':'#7df',13);
     if(infoTab===0){const L=[['JUMP','Tap, the JUMP button or Space. Tap again in the air to double jump.'],
       ['GHOST','GHOST button or Shift: pass spikes + firewalls for 0.9s. Recharges in 2.2s.'],
-      ['PORTALS','Orange flips you to the ceiling, blue flips back. Green/pink = faster.'],
+      ['GATES','Orange gates flip you to the ceiling, blue flips back. Green/pink = faster.'],
       ['BOSSES','Every 10th level. Dodge the warned attacks. Tokens, close calls, ghosted'],
       ['','firewalls and reflected lasers hurt it - knock it out early to stop attacks!'],
       ['STARS','Clear = 1 star, 75% of tokens = 2, 90% = 3. Hit the flag high for coins.'],
