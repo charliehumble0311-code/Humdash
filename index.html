@@ -234,7 +234,8 @@ const outMove=d=>{let i=prog.outfit,n=OUT.length;for(let k=0;k<n;k++){i=(i+d+n)%
 const SPMAX=1150,spd=n=>{if(n<=100){const base=320+4*n;return{base,ramp:Math.round(Math.min(base*(.4+.003*n),SPMAX-base))}}
   const base=Math.min(900,720+.45*(n-100));return{base,ramp:Math.round(Math.max(60,Math.min(base*.7,SPMAX-base)))}};
 /* every 5th level from 15 has a theme: gravity, speed, firewall or block level */
-const LTOF=n=>n>=15&&n%10===5?['grav','speed','fire','block'][((n-15)/10)%4]:'',LTN={grav:'GRAVITY',speed:'SPEED',fire:'FIREWALL',block:'BLOCK'};
+const LTOF=n=>n>=15&&n%10===5?['grav','speed','fire','block'][((n-15)/10)%4]:'',LTN={grav:'GRAVITY',speed:'SPEED',fire:'FIREWALL',block:'BLOCK'},
+  LTD={grav:'gravity flips everywhere — watch the ceiling',speed:'speed portals all the way — react fast',fire:'packed with firewalls — save your ghost for them',block:'packed with walls — lots of jumping'};
 /* each boss's attacks */
 const BSET=(k,n)=>{const ls=[1,3,4,5,6,8,9,10].includes(k),ms=[2,5,7,8,9,10].includes(k)||k===4||k===6&&n>200;
   return{lasers:ls,meteors:ms,dbl:ls&&([3,6].includes(k)||n>100&&[1,4].includes(k)||n>200),sk:[n>100?['z']:[],['r'],['f'],['z'],['f','r'],['t'],['r','z'],['z','t'],['f','t'],['z','f','t','r']][k-1]}};
@@ -296,13 +297,25 @@ function sfx(k){
 }
 const MR=[110,123.47,130.81,146.83,98],SC=[0,3,5,7,10,12,15,17],ARP=[0,2,4,2,5,4,2,1,0,2,4,5,7,5,4,2];
 function playStep(i,t){bus=musG;try{playStep0(i,t)}finally{bus=null}}
+/* one music style per world: melody (scale steps, -1 = rest), scale, chord moves, drum + bass patterns and sounds.
+   Worlds without their own style borrow one by name. */
+const MSTY={
+  neon:{arp:ARP,sc:SC,prog:[0,0,-2,-4],k:[0,4,8,12],sn:[4,12],hh:'odd',bs:[0,3,6,8,11,14],ld:'square',bw:'sawtooth'},
+  space:{arp:[0,-1,4,-1,7,-1,4,2,0,-1,5,-1,4,-1,2,-1],sc:[0,2,3,7,8,12,14,15,19],prog:[0,-4,-2,-5],k:[0,8],sn:[12],hh:'off',bs:[0,8],ld:'sine',bw:'triangle'},
+  ocean:{arp:[0,2,4,2,1,2,3,2,0,2,4,5,4,2,1,-1],sc:[0,2,4,7,9,12,14,16],prog:[0,5,-3,-5],k:[0,6,8,14],sn:[4,12],hh:'even',bs:[0,6,8,14],ld:'triangle',bw:'sine'},
+  volcano:{arp:[0,0,2,0,3,0,2,4,0,0,2,0,5,4,3,2],sc:[0,1,3,5,7,8,10,12],prog:[0,0,1,-2],k:[0,3,4,8,11,12],sn:[4,12],hh:'odd',bs:[0,2,4,6,8,10,12,14],ld:'sawtooth',bw:'square'},
+  candy:{arp:[4,3,2,1,2,3,4,5,4,3,2,1,0,1,2,3],sc:[0,2,4,5,7,9,11,12,14],prog:[0,5,7,-3],k:[0,4,8,12],sn:[4,12],hh:'all',bs:[0,4,8,12],ld:'triangle',bw:'square'}};
+const MKEYS=Object.keys(MSTY),mSty=()=>{const id=(C.th&&C.th.id)||'neon';return MSTY[id]||MSTY[MKEYS[hash(id)%MKEYS.length]]};
 function playStep0(i,t){
-  const s=i%16,bar=Math.floor(i/16)%4,root=MR[C.n%5]*Math.pow(2,[0,0,-2,-4][bar]/12);
-  if(s%4===0)tone(150,t,.16,'sine',.3,40);
-  if(s===4||s===12)noise(t,.12,.08,1500);
-  if(s%2===1)noise(t,.03,.035,7000);
-  if([0,3,6,8,11,14].includes(s))tone(root,t,.2,'sawtooth',.06);
-  tone(root*2*Math.pow(2,SC[ARP[s]]/12),t,.1,C.boss?'sawtooth':'square',.025);
+  const M=mSty(),s=i%16,bar=Math.floor(i/16)%4,root=MR[C.n%5]*Math.pow(2,M.prog[bar]/12),
+    p=Math.min(1,i*D/4*C.mus/C.len),lay=p>.85?2:p>.5?1:0;
+  if(M.k.includes(s)||lay===2&&s%4===2)tone(150,t,.16,'sine',.3,40);
+  if(M.sn.includes(s)||lay===2&&bar===3&&s>=13)noise(t,.12,.08,1500);
+  if(M.hh==='all'||M.hh==='odd'&&s%2===1||M.hh==='even'&&s%2===0||M.hh==='off'&&s%4===2||lay>=1&&s%2===1)noise(t,.03,.035,7000);
+  if(M.bs.includes(s))tone(root,t,.2,M.bw,.06);
+  if(lay>=1&&s%4===0)tone(root/2,t,.3,'triangle',.08);
+  const a=M.arp[s];if(a>=0){const f=root*2*Math.pow(2,M.sc[a%M.sc.length]/12);tone(f,t,.1,C.boss?'sawtooth':M.ld,M.ld==='sine'?.04:.025);
+    if(lay===2&&s%2===0)tone(f*2,t,.08,'triangle',.015)}
 }
 /* a beat is D px of world; step i lands when the player's right edge reaches world x = i*stepPx, the same grid obstacles sit on */
 function musicStart(){lastStep=Math.floor((st.x+S)/(D/4*C.mus))-1}
@@ -626,7 +639,7 @@ function gen(){
 function reset(){
   C=cfg();DJD=Math.min(.16,Math.max(.08,45/C.base));djl=0;const l=gen();obs=l.o;coins=l.c;HT=l.ht;st={x:0,t:0,tr:0};fx.length=0;buf=0;jl=1;gr=1;y=GY-S;vy=0;onG=true;pr=0;spn=0;gt=0;cd=0;cn=0;gp=0;nm=0;
   cur=null;KO=null;newUnl='';chMsg='';earned=0;flagT=null;flagPay=0;bonusPay=0;rateMax=0;flagMax=0;rate=null;bonus=0;winT=0;flash=0;cp=null;HZ=[];lt=2.5;mt=3;kt=3;rj=0;rg=0;PW={xb:0,bcn:0,bg:{},sh:0,inv:0};PW.pb0=practice?0:(prog.bp||{})[daily?'D'+todays:'L'+lvl]||0;boostStart();rh=rng(hash(C.seed+'h'));ghostUsed=false;starsNow=0;missionOK=false;cause='';state='run';
-  introK=[];introB=0;introNew={};
+  PW.gh=ghLoad();introK=[];introB=0;introNew={};
   if(!window.NOINTRO&&!mp){
     if(C.boss&&!daily){const rush=C.bq.length>1,at=rush?[...new Set(C.bq.flatMap(k=>bossAtks(BSET(k,C.n))))].slice(0,8):bossAtks(C),nb=!prog.tips['boss_'+C.bk]||rush&&!prog.tips['rush_'+C.n],na=at.filter(k=>!prog.tips[k]);
       if(nb||na.length){introB=C.bk;for(const k of at){introK.push(k);if(!prog.tips[k])introNew[k]=1}}}
@@ -739,6 +752,7 @@ const txtFx=(x,y,s,col)=>fx.push({k:2,x,y,vx:0,vy:-70,life:.8,max:.8,txt:s,col:c
 /* ---------- game logic ---------- */
 const hit=(ax,ay,aw,ah,bx,by,bw,bh)=>ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;
 function finish(win){
+  if(win)ghSave();
   /* online matches: no coins, stars, progress or leaderboard */
   if(mp){state=win?'win':'dead';endAt=performance.now();final=score(win);earned=0;boom(st.x+S/2,y+S/2,win?70:90,true);if(!win)shake=.45;sfx(win?'win':'crash');vib(win?30:70);if(win){winT=performance.now();nextB=0}mpFin(win);return}
   if(endless){state='dead';endAt=performance.now();final=score(false);const m=Math.floor(st.x/40);endNB=m>(prog.endB||0);earned=0;
@@ -799,6 +813,16 @@ function setCp(){
 const cpLv=()=>!practice&&!daily&&!mp&&!endless&&C.n>=200;
 function autoCp(){if(cp||!cpLv()||st.x<C.len*.5||!onG||HZ.length||PW.ko)return;const a=st.x;if(obs.some(o=>o.x+o.w>a-10&&o.x<a+560&&o.t!=='p'&&!o.pu))return;
   cp={x:st.x,t:st.t,y,vy,onG,gt:0,cd:0,jl,gr};PW.cpl=3;sfx('coin');txtFx(st.x+S/2,y-14,'CHECKPOINT','#5f8')}
+/* best-run ghost: the run is sampled every 0.1s; the fastest clear of each level is kept (last 40 levels) and replayed faintly */
+const GHK='hd-gh',ghOK=()=>!mp&&!practice&&!endless;
+function ghLoad(){if(!ghOK())return null;try{return JSON.parse(localStorage.getItem(GHK+'-'+lvKey())||'null')}catch(e){return null}}
+function ghSave(){if(!ghOK()||!PW.gr)return;const k=lvKey(),o=ghLoad();if(o&&o.t<=st.t)return;
+  try{localStorage.setItem(GHK+'-'+k,JSON.stringify({t:+st.t.toFixed(2),p:PW.gr}));let ix=JSON.parse(localStorage.getItem(GHK)||'[]').filter(q=>q!==k);ix.push(k);
+    while(ix.length>40)localStorage.removeItem(GHK+'-'+ix.shift());for(const q of ix.slice())if(q[0]==='D'&&q!=='D'+todays){localStorage.removeItem(GHK+'-'+q);ix=ix.filter(z=>z!==q)}localStorage.setItem(GHK,JSON.stringify(ix))}catch(e){}}
+function ghRec(){if(!ghOK())return;const i=Math.floor(st.t*10);PW.gr=PW.gr||[];while(PW.gr.length/2<=i)PW.gr.push(Math.round(st.x),Math.round(y))}
+function ghDraw(cx){const G=PW.gh;if(!G||state!=='run'&&state!=='pause')return;const p=G.p,n=p.length/2,f=st.t*10,i=Math.floor(f);if(i>=n-1)return;
+  const a=f-i,gx=p[i*2]+(p[i*2+2]-p[i*2])*a,gy=p[i*2+1]+(p[i*2+3]-p[i*2+1])*a,sx=gx-cx+S/2;if(sx<-30||sx>W+30)return;
+  chNG=true;try{char(sx,gy+S/2,S,prog.outfit,0,.3)}finally{chNG=false}g.globalAlpha=.75;txt('BEST',sx,gy-6,10,'#fff');g.globalAlpha=1}
 function cpBack(){const t=st.t;respawn();PW.inv=1.2;st.t=t+1;for(const c of coins)if(c.got&&c.x>cp.x)c.got=0;cn=coins.filter(c=>c.got).length;PW.cpl--;txtFx(st.x+S/2,y-14,'CHECKPOINT  •  '+PW.cpl+' LEFT','#5f8')}
 function respawn(){
   boom(st.x+S/2,y+S/2,40,true);shake=.25;sfx('crash');vib(40);
@@ -911,7 +935,7 @@ function step(dt){
   for(const o of HT)if(!o.seen&&st.x>o.x+o.w+10){o.seen=1;if(!prog.tips[o.hint.k]){prog.tips[o.hint.k]=1;saveP()}}
   if(C.boss&&bossN()>1&&!dead){const bi=PW.bi||0;if(!PW.ko&&bi<bossN()-1&&st.x>=phEnd())bossEsc();else if(PW.ko&&bi<bossN()-1&&st.t-PW.kot>(PW.esc?1.6:3))nextBoss()}
   if(PW.pb0>0&&!PW.nbS&&!dead&&st.x/C.len*100>PW.pb0){PW.nbS=1;txtFx(st.x+S/2,y-30,'NEW BEST!','#5f8')}
-  if(!dead)autoCp();
+  if(!dead){autoCp();ghRec()}
   if(!dead&&endless){const k=Math.floor(st.x/40000);if(k>(PW.em||0)){PW.em=k;PW.emc=(PW.emc||0)+20;sfx('coin');txtFx(st.x+S/2,y-20,(k*1000)+'m!  +20','#ffe14d')}}
   if(dead){logRun(false);if(practice)respawn();else if(cp&&cpLv()&&PW.cpl>0)cpBack();else finish(false)}else if(PW.bon){if(st.x>=C.len+1500){st.t=PW.ft;logRun(true);finish(true)}}else if(st.x>=C.len){
     const hc=gr===1?GY-(y+S/2):(y+S/2)-CEIL,f=Math.max(0,hc)/PH,i=FT.findIndex(t=>f>=t[0]);flagT={i,c:FT[i][1],w:FT[i][2],col:FT[i][3],y:y+S/2};
@@ -967,7 +991,7 @@ function restartRun(){if(mp)return;sfx('click');startRun(daily,practice)}
 function resume(){if(state==='pause'){state='run';musicStart()}}
 
 /* ---------- ui layout & input ---------- */
-const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
+const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],st3:[680,84,82,22],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
   play:[30,300,365,62],prac:[405,300,178,62],daily:[592,300,178,62],shop:[30,378,240,40],ach:[280,378,240,40],board:[530,378,240,40],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[620,22,160,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[222,22,92,34],tabD:[318,22,84,34],tabA:[406,22,104,34],tabE:[514,22,100,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[190,86,200,44],prst:[410,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
@@ -1043,7 +1067,7 @@ function act(px,py){
     else if(SB_CFG.url&&inR(B.fr,px,py)){state='friends';frS=0;sfx('click')}
     else if(inR(B.ani0,px,py))aniMove(-1);else if(inR(B.ani1,px,py))aniMove(1);
     else if(inR(B.lv0,px,py))lvMove(-1);else if(inR(B.lv1,px,py))lvMove(1);
-    else if(inR(B.l10m,px,py))lvMove(-10);else if(inR(B.l10p,px,py))lvMove(10);
+    else if(inR(B.l10m,px,py))lvMove(-10);else if(inR(B.l10p,px,py))lvMove(10);else if(prog.done>=2&&!prog.test&&lvl<=NL&&inR(B.st3,px,py))nextStar();
     else if(inR(B.ou0,px,py))outMove(-1);else if(inR(B.ou1,px,py))outMove(1);
     else if(inR(B.play,px,py))startRun(false,false);
     else if(inR(B.prac,px,py)){if(prog.done>=5||mp){lvl=Math.min(lvl,NL);state='modes';sfx('click')}else sfx('click')}
@@ -1303,6 +1327,8 @@ function retryBtn(l){const r=B.cGo,pp=.5+.5*Math.sin(performance.now()/300);g.fi
 function repLink(){const r=B.cRep;txt('report a problem',r[0]+4,r[1]+18,11,'#789','left');g.fillStyle='#456';g.fillRect(r[0]+4,r[1]+21,112,1)}
 /* achievements open on the current tab if it has something to claim, else the first tab that does */
 function achOpen(){state='ach';if(achTab<4&&achReady(achTab))return;for(let i=0;i<4;i++)if(achReady(i)){achTab=i;return}}
+/* menu: jump to the next cleared level that is still missing stars (wraps round) */
+function nextStar(){const N=prog.done;for(let k=1;k<=N;k++){const L=(lvl-1+k)%N+1;const n=prog.stars[L]||0;if(n<3){lvl=L;sfx('click');toast('Level '+L+': '+n+' of 3 stars — go get them!');return}}toast('Every cleared level has 3 stars!')}
 function modesDraw(){const now=performance.now();dim();txt('GAME MODES',30,46,28,'#2ff','left');
   GM.forEach((m,i)=>{const r=B['gm'+i],c=m[1],cx=r[0]+r[2]/2,b=Math.sin(now/300+i)*4;g.fillStyle='rgba(255,255,255,.04)';g.fillRect(r[0],r[1],r[2],r[3]);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(r[0],r[1],r[2],r[3]);
     txt(m[0],cx,r[1]+38,21,c);const gh=(x,yy,a)=>{chNG=true;char(x,yy,34,0,0,.55,a%ANI.length);chNG=false},me=(x,yy)=>char(x,yy,38,prog.outfit,0,1);
@@ -2171,7 +2197,7 @@ function draw(){
       }
     }
     if(practice&&cp){const fxs=cp.x+S/2-cx;g.strokeStyle='#5f8';g.lineWidth=3;g.beginPath();g.moveTo(fxs,GY);g.lineTo(fxs,GY-64);g.stroke();P('#5f8',[[fxs,GY-64],[fxs+26,GY-54],[fxs,GY-44]])}
-    if(mp)mpGhost(cx,now);
+    if(mp)mpGhost(cx,now);else ghDraw(cx);
     if(state!=='dead'){const mb=PW.mini>0&&!(PW.mini<1.2&&Math.floor(now/90)%2),ms=mb?22:S,pcy=mb?(gr===1?y+S-11:y+11):y+S/2,rot=pr+(gr<0?Math.PI:0);
       if(PW.dash>0){g.strokeStyle='rgba(80,255,255,.7)';g.lineWidth=3;for(let q=0;q<5;q++){const ly=pcy-14+q*7,ln=30+((q*37+now/10)%30);g.beginPath();g.moveTo(160-ln,ly);g.lineTo(160-6,ly);g.stroke()}}
       if(PW.x2>0){g.save();g.shadowColor='#ffe14d';g.shadowBlur=26;g.globalAlpha=.35+.2*Math.sin(now/90);dot(160+S/2,pcy,ms*.7,'#ffe14d');g.restore()}
@@ -2189,9 +2215,9 @@ function draw(){
     }
     /* HUD */
     if(state==='run'||state==='pause'){txt('SCORE '+score(false),14+IL,26,16,'#fff','left');
-    if(PW.try>1&&!practice&&st.t<1.6){const tip=HT.some(o=>!prog.tips[o.hint.k]&&o.x-st.x>-30&&o.x-st.x<760);g.globalAlpha=Math.min(1,(1.6-st.t)/.5);txt('TRY '+PW.try,W/2,tip?142:C.lt?128:100,20,'#ffe14d');g.globalAlpha=1}
+    if(PW.try>1&&!practice&&st.t<1.6){const tip=HT.some(o=>!prog.tips[o.hint.k]&&o.x-st.x>-30&&o.x-st.x<760);g.globalAlpha=Math.min(1,(1.6-st.t)/.5);txt('TRY '+PW.try,W/2,tip?142:C.lt?140:100,20,'#ffe14d');g.globalAlpha=1}
     if(PW.bl&&PW.bl.length&&st.t<2.4){g.globalAlpha=Math.min(1,(2.4-st.t)/.5);txt('BOOSTS: '+PW.bl.join('  •  '),W/2,C.lt?152:124,13,'#5f8');g.globalAlpha=1}
-    if(C.lt&&st.t<2.6){g.globalAlpha=Math.min(1,(2.6-st.t)/.6);txt(LTN[C.lt]+' LEVEL',W/2,96,26,'#ffe14d');g.globalAlpha=1}
+    if(C.lt&&st.t<2.6){g.globalAlpha=Math.min(1,(2.6-st.t)/.6);txt(LTN[C.lt]+' LEVEL',W/2,96,26,'#ffe14d');txt(LTD[C.lt],W/2,116,13,'#fff');g.globalAlpha=1}
     if(endless)txt('next bonus at '+(Math.floor(st.x/40000)+1)*1000+'m  (+20)',W/2,52,11,'#ffd54a');txt(endless?'ENDLESS  '+Math.floor(st.x/40)+'m'+(prog.endB?'   best '+prog.endB+'m':''):(practice?'PRACTICE':daily?'DAILY':(prog.test?'TEST ':'')+'LV '+lvl)+'  '+Math.min(100,Math.floor(st.x/C.len*100))+'%',W/2,26,16,'#fff');
     txt('SPEED '+Math.round(spAt(st.x)/spd(1).base*100)+'%',W-14-IR,26,14,'#fd5','right');
     txt('COINS '+cn,14+IL,58,13,'#ffe14d','left');mpHud(now);
@@ -2246,7 +2272,7 @@ function draw(){
       txt('speed keeps rising • no finish line',587,244,12,'#fd5');txt('new tokens beyond your best pay coins',587,266,12,'#9ab')}else{
     const lb=load('hd-L'+lvl)[0],sn=prog.stars[lvl]||0,isB=lvl%10===0;
     panel(405,78,365,212,isB?'rgba(255,77,109,.5)':undefined);txt(isB?'BOSS LEVEL':'LEVEL',587,98,11,isB?'#ff4d6d':'#7df');
-    btnR(B.lv0,'<','#7df',22);btnR(B.lv1,'>','#7df',22);btnR(B.l10m,'-10','#7df',12);btnR(B.l10p,'+10','#7df',12);
+    btnR(B.lv0,'<','#7df',22);btnR(B.lv1,'>','#7df',22);btnR(B.l10m,'-10','#7df',12);btnR(B.l10p,'+10','#7df',12);if(prog.done>=2&&!prog.test)btnR(B.st3,'NEXT ☆','#ffe14d',10);
     txt(String(lvl),587,152,40,isB?'#ff4d6d':'#fff');txt('of '+NL,587,171,12,'#89a');
     if(isB){const bk=(lvl/10-1)%10+1;txt(BOSSN[bk-1],587,190,13,'#fcd')}
     for(let i=0;i<3;i++)star(563+i*24,isB?210:196,9,i<sn?'#ffe14d':'#345');
