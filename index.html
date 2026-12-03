@@ -359,7 +359,7 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
     else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;if(!myName)openName()}
     if(!dbx)return;
     uid=usr&&usr.id?await usr.id():null;
-    cloudInit();
+    cloudInit();flushImp();
     dbx.collection('lb').onSnapshot(sn=>{
       lbAll=sn.docs.map(d=>{const x=d.data()||{};return{id:d.id,days:x.days,lv:x.lv}});lbOk=true;
     },()=>{lbOk=false});
@@ -388,7 +388,26 @@ async function cloudPush(){
 }
 /* save code: works everywhere, copy it and paste it back on any device/browser */
 const b64e=t=>btoa(unescape(encodeURIComponent(t))),b64d=t=>decodeURIComponent(escape(atob(t)));
-function saveCode(){const o=progPart();if(linkKey)o.lk=linkKey;const j=JSON.stringify(o);return 'HD1-'+b64e(j)+'-'+hash(j+'humble').toString(36)}
+/* your best clear of each level rides along in the save code, so moving device or site keeps your leaderboard places */
+const better=(a,b)=>!b||a.s>b.s||a.s===b.s&&a.t<b.t;
+function bestRuns(){const o={},mine=uid?lbAll.find(d=>d.id===uid):null;
+  for(let v=1;v<=Math.min(NL,prog.done||0);v++){let b=null;for(const q of load('hd-L'+v))if(q.w&&better(q,b))b=q;
+    const c=mine&&mine.lv&&mine.lv[v];if(c&&better(c,b))b=c;if(b)o[v]=[b.s,+(+b.t).toFixed(2)]}
+  return o}
+/* runs from a loaded code: kept on this device and sent to the online leaderboard once signed in */
+function stashRuns(m,done){const ok={};
+  for(const k in m){const v=+k,r=m[k];if(!(v>=1&&v<=Math.min(NL,done))||!Array.isArray(r)||typeof r[0]!=='number'||typeof r[1]!=='number')continue;
+    const L=limits(v),e={s:Math.round(r[0]),t:r[1]};if(e.t<L.minT||e.s>L.maxS)continue;ok[v]=[e.s,e.t];
+    const K='hd-L'+v,b=load(K);if(!b.some(q=>q.w&&q.s===e.s&&q.t===e.t)){b.push({s:e.s,t:e.t,w:1});b.sort((a,c)=>c.s-a.s||a.t-c.t);try{localStorage.setItem(K,JSON.stringify(b.slice(0,10)))}catch(x){}}}
+  try{const old=JSON.parse(localStorage.getItem('hd-imp')||'{}');for(const v in ok)if(!old[v]||better({s:ok[v][0],t:ok[v][1]},{s:old[v][0],t:old[v][1]}))old[v]=ok[v];localStorage.setItem('hd-imp',JSON.stringify(old))}catch(x){}
+  return Object.keys(ok).length}
+async function flushImp(){let m;try{m=JSON.parse(localStorage.getItem('hd-imp')||'null')}catch(x){}if(!m||!dbx||!uid)return;
+  for(let i=0;i<50&&lbBusy;i++)await new Promise(r=>setTimeout(r,100));lbBusy=true;
+  try{const ref=dbx.doc('lb/'+uid),sn=await ref.get(),x=sn.exists?(sn.data()||{}):{},lv=Object.assign({},x.lv||{});let ch=false;
+    for(const v in m){const e={s:m[v][0],t:m[v][1]};if(better(e,lv[v])){lv[v]=e;ch=true}}
+    if(ch)await ref.set({days:x.days||{},lv});localStorage.removeItem('hd-imp')}catch(e){}
+  lbBusy=false}
+function saveCode(){const o=progPart();if(linkKey)o.lk=linkKey;const br=bestRuns();if(Object.keys(br).length)o.lb=br;const j=JSON.stringify(o);return 'HD1-'+b64e(j)+'-'+hash(j+'humble').toString(36)}
 function readCode(c){
   try{c=c.replace(/\s+/g,'');const m=/^HD1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(c);if(!m)return null;const j=b64d(m[1]);
     if(hash(j+'humble').toString(36)!==m[2])return null;const o=JSON.parse(j);return o&&typeof o.done==='number'?o:null}catch(e){return null}
@@ -1048,13 +1067,13 @@ $('svCopy').onclick=async()=>{
 $('svLoad').onclick=()=>{
   const o=readCode($('svTx').value);
   if(!o){$('svM').textContent='That code is not valid. Paste the whole code starting with HD1-';return}
-  adoptProg(o);prog.bkd=prog.done;saveP();cloudPush();vib(15);sfx('buy');
-  $('svM').textContent='Loaded! Levels cleared: '+prog.done+', coins: '+prog.coins+'.';
+  adoptProg(o);prog.bkd=prog.done;saveP();cloudPush();vib(15);sfx('buy');const nr=o.lb?stashRuns(o.lb,o.done):0;
+  $('svM').textContent='Loaded! Levels cleared: '+prog.done+', coins: '+prog.coins+'.'+(nr?' '+nr+' best runs added to the leaderboards.':'');
   /* a code from another device also carries that player's identity: link this device to it, then restart */
   if(o.lk&&sbLink&&o.lk!==linkKey){$('svM').textContent+=' Signing you in...';
     sbLink(o.lk).then(()=>{$('svM').textContent='Loaded and signed in! Restarting...';setTimeout(()=>location.reload(),1200)})
       .catch(e=>{$('svM').textContent='Progress loaded, but signing in failed'+(e.status===404||e.status===400?' (that player no longer exists)':' - check your connection and load the code again')})}
-  else $('svTx').value=saveCode();
+  else{flushImp();$('svTx').value=saveCode()}
 };
 
 /* ---------- drawing ---------- */
