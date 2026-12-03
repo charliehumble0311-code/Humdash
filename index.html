@@ -836,7 +836,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[20,14,190,36],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
 const jumpRect=()=>prog.lefty?[W-174-IR,H-58-IB,160,44]:[14+IL,H-58-IB,160,44];
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -939,8 +939,10 @@ function act(px,py){
   if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1)}return}
   if(state==='win'&&C.boss&&!PW.koR&&performance.now()-endAt<KO_T*1000){if(performance.now()-endAt>500){endAt-=KO_T*1000;winT-=KO_T*1000}return}
   if(performance.now()-endAt<350)return;
-  if(!k&&inR(B.menuBtn,px,py)){state='menu';if(!prog.test)lvl=Math.min(lvl,prog.done+1);return}
-  if(!k&&!practice&&inR(B.rep,px,py)){openReport();return}
+  /* quick crash screen: report top-left, menu top-right */
+  const qc=state==='dead'&&!practice&&prog.qr!==false;
+  if(!k&&inR(qc?B.cMenu:B.menuBtn,px,py)){state='menu';if(!prog.test)lvl=Math.min(lvl,prog.done+1);return}
+  if(!k&&!practice&&inR(qc?B.cRep:B.rep,px,py)){openReport();return}
   if(state==='win'&&!daily&&!practice)lvl=Math.min(NL,lvl+1,prog.test?NL:prog.done+1);
   startRun(daily,practice);
 }
@@ -1868,7 +1870,7 @@ function draw(){
     /* short crash screen: your %, best and try count; tap to go again */
     const e=performance.now()-endAt;if(e>150){const pc=Math.min(99,Math.floor(st.x/C.len*100)),nb=pc>PW.pb0&&PW.pb0>0;g.fillStyle='rgba(5,8,20,'+Math.min(.55,(e-150)/400)+')';g.fillRect(-OX,0,W,H);
       txt(pc+'%',UW/2,170,56,'#ff4d6d');txt(nb?'NEW BEST!':PW.pb0?'best '+PW.pb0+'%':'first try!',UW/2,212,18,nb?'#5f8':'#cde');
-      txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');const pl=.65+.35*Math.sin(performance.now()/220);g.globalAlpha=pl;txt('TAP TO RETRY',UW/2,H-40,20,'#ffe14d');g.globalAlpha=1;if(e>350){btnR(B.menuBtn,'MENU','#7df',18);btnR(B.rep,'REPORT A PROBLEM','#ffa24a',13)}}
+      txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');const pl=.65+.35*Math.sin(performance.now()/220);g.globalAlpha=pl;txt('TAP TO RETRY',UW/2,H-40,20,'#ffe14d');g.globalAlpha=1;if(e>350){btnR(B.cMenu,'MENU','#7df',18);btnR(B.cRep,'REPORT A PROBLEM','#ffa24a',13)}}
   }else if((state==='dead'||state==='win')&&performance.now()-endAt>(state==='dead'?650:C.boss&&!PW.koR&&state==='win'?KO_T*1000:300)){
     g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);
     if(practice){
