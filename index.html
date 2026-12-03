@@ -939,8 +939,8 @@ function act(px,py){
   if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1)}return}
   if(state==='win'&&C.boss&&!PW.koR&&performance.now()-endAt<KO_T*1000){if(performance.now()-endAt>500){endAt-=KO_T*1000;winT-=KO_T*1000}return}
   if(performance.now()-endAt<350)return;
-  /* quick crash screen: report top-left, menu top-right */
-  const qc=state==='dead'&&!practice&&prog.qr!==false;
+  /* crash and results screens: report top-left, menu top-right */
+  const qc=state==='dead'||state==='win';
   if(!k&&inR(qc?B.cMenu:B.menuBtn,px,py)){state='menu';if(!prog.test)lvl=Math.min(lvl,prog.done+1);return}
   if(!k&&!practice&&inR(qc?B.cRep:B.rep,px,py)){openReport();return}
   if(state==='win'&&!daily&&!practice)lvl=Math.min(NL,lvl+1,prog.test?NL:prog.done+1);
@@ -1872,10 +1872,10 @@ function draw(){
       txt(pc+'%',UW/2,170,56,'#ff4d6d');txt(nb?'NEW BEST!':PW.pb0?'best '+PW.pb0+'%':'first try!',UW/2,212,18,nb?'#5f8':'#cde');
       txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');const pl=.65+.35*Math.sin(performance.now()/220);g.globalAlpha=pl;txt('TAP TO RETRY',UW/2,H-40,20,'#ffe14d');g.globalAlpha=1;if(e>350){btnR(B.cMenu,'MENU','#7df',18);btnR(B.cRep,'REPORT A PROBLEM','#ffa24a',13)}}
   }else if((state==='dead'||state==='win')&&performance.now()-endAt>(state==='dead'?650:C.boss&&!PW.koR&&state==='win'?KO_T*1000:300)){
-    g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);
+    g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);if(state==='win'){const tg=g.createLinearGradient(0,0,0,70);tg.addColorStop(0,'rgba(5,8,20,.92)');tg.addColorStop(.75,'rgba(5,8,20,.92)');tg.addColorStop(1,'rgba(5,8,20,0)');g.fillStyle=tg;g.fillRect(-OX,0,W,70)}
     if(practice){
       txt('PRACTICE CLEARED',UW/2,120,36,'#5f8');txt(st.t.toFixed(1)+'s  —  no score or coins in practice',UW/2,160,16,'#9ab');
-      txt('tap to run it again',UW/2,H-40,16,'#ffe14d');btnR(B.menuBtn,'MENU','#7df',18);
+      txt('tap to run it again',UW/2,H-40,16,'#ffe14d');btnR(B.cMenu,'MENU','#7df',18);
     }else{
       txt(state==='win'?(C.boss?'BOSS DEFEATED':'LEVEL CLEARED'):'CRASHED',UW/2,34,30,state==='win'?'#5f8':'#ff4d6d');
       if(state==='win'&&rate){const p=1+.06*Math.sin(performance.now()/160);g.save();g.translate(UW/2,70);g.scale(p,p);txt(rate.w,0,0,30,rate.c);g.restore()}
@@ -1897,7 +1897,7 @@ function draw(){
       if(daily&&prog.last===todays)line('daily streak: '+prog.streak+' day'+(prog.streak===1?'':'s'),13,'#ffa24a');
       if(!practice&&!prog.test&&(earned===0||state==='win'&&(!bonus||flagT&&!flagPay)))line(earned===0?(state==='win'?'No new coins — collect more tokens, rate higher or hit the flag higher to earn more':'No new coins — collect more tokens than your best run to earn more'):'Coins pay once per level — only beating your best pays again',11,'#9ab');
       board(yy+12);
-      txt(state==='win'&&!daily&&lvl<NL?'tap for next level':'tap to retry',UW/2,H-40,16,'#ffe14d');btnR(B.menuBtn,'MENU','#7df',18);btnR(B.rep,'REPORT A PROBLEM','#ffa24a',13);
+      txt(state==='win'&&!daily&&lvl<NL?'tap for next level':'tap to retry',UW/2,H-40,16,'#ffe14d');btnR(B.cMenu,'MENU','#7df',18);if(!practice)btnR(B.cRep,'REPORT A PROBLEM','#ffa24a',13);
     }
   }
   g.restore();
