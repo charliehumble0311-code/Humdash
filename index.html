@@ -465,6 +465,8 @@ const nameOf=r=>names[r.id]||('Player '+r.id.slice(0,4));
 function topRows(v,n){const rows=rowsFor(v),cut=rows.length>=n?rows[n-1].s:-Infinity;ensureNames(rows.filter(r=>r.s>=cut));return rows.slice(0,n)}
 /* the board opens on the level you played last (after a clear, lvl has already moved on to the next one) */
 const boardStart=()=>prog.ll||Math.max(1,Math.min(lvl,prog.done||1));
+/* leaderboard scrolling: top 100 per board, 10 rows on screen */
+let bsc=0,bscV=-1,bsN=0,bDrag=null;const bScroll=d=>{bsc=Math.max(0,Math.min(Math.max(0,bsN-10),bsc+d))};
 const bvMove=d=>{bv=(bv+d+NL+1)%(NL+1)};
 /* ±10 jumps to the next/previous boss level (10, 20, 30…); past the ends it wraps through the daily board */
 const bvJump=d=>{bv=d>0?(bv>=NL?0:Math.min(NL,Math.floor(bv/10)*10+10)):(bv===0?NL:Math.ceil(bv/10)*10-10)};
@@ -854,7 +856,7 @@ function resume(){if(state==='pause'){state='run';musicStart()}}
 const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
   play:[30,300,240,54],prac:[280,300,240,54],daily:[530,300,240,54],shop:[30,364,240,42],ach:[280,364,240,42],board:[530,364,240,42],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
-  bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],bm10:[130,62,62,34],bp10:[608,62,62,34],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
+  bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
   test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[20,14,190,36],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
@@ -956,7 +958,7 @@ function act(px,py){
     }
     return;
   }
-  if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1);else if(inR(B.bm10,px,py))bvJump(-1);else if(inR(B.bp10,px,py))bvJump(1)}return}
+  if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1);else if(inR(B.bm10,px,py))bvJump(-1);else if(inR(B.bp10,px,py))bvJump(1);else if(bsN>10&&inR(B.bup,px,py))bScroll(-10);else if(bsN>10&&inR(B.bdn,px,py))bScroll(10);else if(py>124&&py<380&&px>40&&px<720)bDrag={y:py,s:bsc}}return}
   if(state==='win'&&C.boss&&!PW.koR&&performance.now()-endAt<KO_T*1000){if(performance.now()-endAt>500){endAt-=KO_T*1000;winT-=KO_T*1000}return}
   if(performance.now()-endAt<350)return;
   /* crash and results screens: report top-left, menu top-right */
@@ -997,7 +999,9 @@ cv.addEventListener('pointerdown',e=>{
   if(state==='menu'){const ux=px-(W-UW)/2,d=inR(B.lv0,ux,py)?-1:inR(B.lv1,ux,py)?1:0;
     if(d){clearInterval(holdT);clearTimeout(holdW);let n=0;holdW=setTimeout(()=>{holdT=setInterval(()=>{if(state!=='menu'){clearInterval(holdT);return}n++;lvMove(d*(n>25?10:n>10?5:1))},70)},380)}}
 });
-const up=e=>{if(e.pointerId===jp){want=false;jp=null}};
+const up=e=>{bDrag=null;if(e.pointerId===jp){want=false;jp=null}};
+cv.addEventListener('pointermove',e=>{if(!bDrag||state!=='board')return;const r=cv.getBoundingClientRect(),py=(e.clientY-r.top)/r.height*H;bsc=bDrag.s;bScroll(Math.round((bDrag.y-py)/22))});
+cv.addEventListener('wheel',e=>{if(state==='board'){e.preventDefault();bScroll(e.deltaY>0?3:-3)}},{passive:false});
 let holdT=0,holdW=0;const stopHold=()=>{clearInterval(holdT);clearTimeout(holdW)};cv.addEventListener('pointerup',stopHold);cv.addEventListener('pointercancel',stopHold);cv.addEventListener('pointerleave',stopHold);
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();flushFb();cloudPush()}});
@@ -1801,13 +1805,21 @@ function draw(){
     btnR(B.bm10,'-10','#b48cff',14);btnR(B.bv0,'<','#b48cff');btnR(B.bv1,'>','#b48cff');btnR(B.bp10,'+10','#b48cff',14);
     txt(bv===0?'DAILY  '+todays:'LEVEL '+bv+(bv%10===0?'  BOSS':''),UW/2,87,20,bv===0?'#d8c4ff':'#fff');
     let rows;
-    if(lbOk){const all=topRows(bv,10);rows=all.map(r=>({n:nameOf(r),s:r.s,t:r.t,w:r.w,me:r.id===uid}));
+    let r0=0,mine=null;
+    if(lbOk){const full=rowsFor(bv),all=topRows(bv,100),mi=full.findIndex(r=>r.id===uid);bsN=all.length;
+      /* a new board opens at the top, or around your own row if you're further down */
+      if(bscV!==bv){bscV=bv;bsc=mi>=10&&mi<100?mi-4:0}bScroll(0);r0=bsc;
+      rows=all.slice(bsc,bsc+10).map(r=>({n:nameOf(r),s:r.s,t:r.t,w:r.w,me:r.id===uid}));
+      if(mi>=0&&(mi<bsc||mi>=bsc+10)){const r=full[mi];ensureNames([r]);mine={i:mi,n:nameOf(r),s:r.s,t:r.t,w:r.w}}
+      if(bsN>10){btnR(B.bup,'▲',bsc>0?'#b48cff':'#445',16);btnR(B.bdn,'▼',bsc+10<bsN?'#b48cff':'#445',16);txt((bsc+1)+'–'+Math.min(bsN,bsc+10),752,222,12,'#cde');txt('of '+bsN,752,238,11,'#789')}
       txt(sbName?'all players':'everyone with access to this page',UW/2,114,12,'#789')}
     else{const src=bv===0?load('hd-'+todays):load('hd-L'+bv);rows=src.slice(0,10).map(r=>({n:'You',s:r.s,t:r.t,w:r.w,me:true}));
       txt('Shared board unavailable here — showing your runs on this device',UW/2,114,12,'#a77')}
     if(!rows.length)txt(bv===0?'No runs yet today — play the DAILY level!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
     rows.forEach((r,i)=>{const yy=146+i*22,col=r.me?'#ffe14d':'#cde';g.fillStyle=r.me?'rgba(180,140,255,.28)':i%2?'rgba(180,140,255,.06)':'rgba(180,140,255,.13)';g.fillRect(44,yy-16,672,21);
-      txt('#'+(i+1),60,yy,15,col,'left');txt(r.n.slice(0,18),110,yy,15,col,'left');txt(r.s+' pts',520,yy,15,col,'right');txt(r.t.toFixed(1)+'s'+(r.w?' ✓':''),700,yy,15,col,'right')});
+      txt('#'+(r0+i+1),60,yy,15,col,'left');txt(r.n.slice(0,18),110,yy,15,col,'left');txt(r.s+' pts',520,yy,15,col,'right');txt(r.t.toFixed(1)+'s'+(r.w?' ✓':''),700,yy,15,col,'right')});
+    /* your own rank stays visible when you've scrolled away from it */
+    if(mine){const yy=372;g.fillStyle='rgba(180,140,255,.28)';g.fillRect(44,yy-16,672,21);txt('#'+(mine.i+1),60,yy,15,'#ffe14d','left');txt(mine.n.slice(0,18)+'  (you)',110,yy,15,'#ffe14d','left');txt(mine.s+' pts',520,yy,15,'#ffe14d','right');txt(mine.t.toFixed(1)+'s'+(mine.w?' ✓':''),700,yy,15,'#ffe14d','right')}
     btnR(B.back,'BACK','#7df',18);
   }else if(state==='settings'){
     g.fillStyle='rgba(5,8,20,.92)';g.fillRect(-OX,0,W,H);
