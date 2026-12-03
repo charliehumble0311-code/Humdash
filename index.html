@@ -297,6 +297,15 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='Ma
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e});
 addEventListener('appinstalled',()=>{insEvt=null});
 if(SB_CFG.url&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* updates: an installed app resumed from the background keeps the old page in memory. When it comes back to the
+   front, check whether a newer version is online and reload into it (straight away on menus, otherwise after the run). */
+let verNow='',verNew=false;
+const verGet=()=>fetch('sw.js?c='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>(/V='([^']+)'/.exec(t)||[])[1]||'').catch(()=>'');
+const verReload=()=>{if(verNew&&['menu','board','settings','shop','ach'].includes(state)&&!rpOpen&&!nmOpen)location.reload()};
+if(SB_CFG.url&&location.protocol==='https:'){verGet().then(v=>{verNow=v});let hidAt=0;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
+    if(Date.now()-hidAt<20000||!verNow)return;verGet().then(v=>{if(v&&v!==verNow){verNew=true;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update())}catch(e){}verReload()}})});
+  setInterval(verReload,1000)}
 const canInstall=()=>!!SB_CFG.url&&!standalone&&!!(insEvt||isIOS);
 /* links opened inside Instagram, TikTok, Facebook etc. can't be added to the home screen: those players are sent to Safari first */
 const inApp=/FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance|Snapchat|Twitter|Line\/|LinkedInApp|GSA\//.test(navigator.userAgent);
