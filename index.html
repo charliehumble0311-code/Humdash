@@ -1,8 +1,16 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HumDash</title>
+<meta name="description" content="HumDash - a neon rhythm runner. Jump, ghost through walls and beat the bosses.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HumDash">
 <style>
 :root{box-sizing:border-box;height:100%;}
 #sa{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -281,6 +289,14 @@ function musicTick(){
    Paste your Supabase project URL and anon (public) key here; leave blank for on-device only.
    The anon key is meant to be public: row-level security in supabase.sql protects every player's data. */
 const SB_CFG={url:'https://iblbeooyvpilcjmchupg.supabase.co',key:'sb_publishable_-6_TBjDLmG8_z5WE7AX_yA_R63JAi-k'};
+/* installable app (hosted site only): Android/desktop get the browser's install prompt, iPhone gets 'Add to Home Screen' steps */
+let insEvt=null,insMsgT=0;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,
+  standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e});
+addEventListener('appinstalled',()=>{insEvt=null});
+if(SB_CFG.url&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+const canInstall=()=>!!SB_CFG.url&&!standalone&&!!(insEvt||isIOS);
 let sbName=null,sbLink=null,myName='',linkKey='';
 async function sbInit(){
   const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null;
@@ -785,7 +801,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],rep:[UW-210,396,190,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],rep:[UW-210,396,190,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
 const jumpRect=()=>prog.lefty?[W-174-IR,H-58-IB,160,44]:[14+IL,H-58-IB,160,44];
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -838,9 +854,11 @@ function act(px,py){
   if(state==='intro'){if(k||inR(B.introGo,px,py)||performance.now()-introT>900)introGo();return}
   if(state==='pause'){if(k||inR(B.resume,px,py))resume();else if(inR(B.pmenu,px,py))state='menu';else if(inR(tglR(PY.snd),px,py))toggleMute();else if(inR(tglR(PY.btn),px,py))swapBtns();else if(volHit(PY.mus,'musV',px,py)||volHit(PY.sfx,'sfxV',px,py)){}else if(inR(B.prep,px,py))openReport();return}
   if(state==='menu'){
+    if(insMsgT>performance.now()){insMsgT=0;return}
     if(k){startRun(false,false);return}
     if(inR(B.set,px,py)){state='settings';sfx('click')}
     else if(inR(B.bkp,px,py)){openSave();sfx('click')}
+    else if(canInstall()&&inR(B.inst,px,py)){sfx('click');if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else insMsgT=performance.now()+7000}
     else if(inR(B.info,px,py)){state='info';sfx('click')}
     else if(inR(B.ani0,px,py))aniMove(-1);else if(inR(B.ani1,px,py))aniMove(1);
     else if(inR(B.lv0,px,py))lvMove(-1);else if(inR(B.lv1,px,py))lvMove(1);
@@ -1631,6 +1649,7 @@ function draw(){
     dot(34,59,6,'#ffe14d');txt(String(prog.coins),46,64,14,'#ffe14d','left');g.font='bold 14px ui-monospace,Menlo,monospace';const cwid=g.measureText(String(prog.coins)).width;
     txt('STREAK '+streakNow()+'d',62+cwid,64,13,'#ffa24a','left');
     btnR(B.bkp,'SAVE / RESTORE','#5f8',12);btnR(B.set,'SETTINGS','#7df',12);btnR(B.info,'INFO','#7df',12);
+    if(canInstall())btnR(B.inst,'INSTALL APP','#ffe14d',12);
     if(!cloudOk){const nw=!prog.done&&!prog.coins,pl=.6+.4*Math.sin(performance.now()/300);
       const l2=nw?null:prog.done-(prog.bkd||0)>=3&&Date.now()-(prog.bkT||0)>3*864e5?'New progress! Back it up with SAVE / RESTORE':null;
       if(l2){g.globalAlpha=pl;txt(l2,UW-30,60,11,'#ffe14d','right');g.globalAlpha=1}}
@@ -1657,6 +1676,9 @@ function draw(){
     btnR(B.shop,'SHOP','#f3d',16);btnR(B.ach,'ACHIEVEMENTS','#ffa24a',15);btnR(B.board,'LEADERBOARDS','#b48cff',15);
     badge(B.ach[0]+B.ach[2]-6,B.ach[1]+4,achReady());
     txt('DAILY MISSION: '+mission.t+(prog.mDone===todays?'  ✓ done':'  (+25 coins)'),UW/2,428,12,prog.mDone===todays?'#5f8':'#ffe14d');
+    if(insMsgT>performance.now()){g.fillStyle='rgba(5,8,20,.94)';g.fillRect(150,150,500,150);g.strokeStyle='#ffe14d';g.lineWidth=2;g.strokeRect(150,150,500,150);
+      txt('INSTALL HUMDASH',UW/2,182,20,'#ffe14d');txt('1. Tap the Share button  ⬆  (in Safari\'s toolbar)',UW/2,216,14,'#fff');
+      txt('2. Choose  "Add to Home Screen"',UW/2,240,14,'#fff');txt('3. Tap  "Add"  — HumDash appears on your home screen',UW/2,264,14,'#fff');txt('tap anywhere to close',UW/2,288,11,'#789')}
   }else if(state==='shop'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
     txt('SHOP',24,44,32,'#f3d','left');txt('COINS '+prog.coins,UW-24,44,20,'#ffe14d','right');
@@ -1845,5 +1867,3 @@ document.getElementById('rotX').onclick=()=>{rotSkip=true;fit()};
 fit();
 requestAnimationFrame(loop);
 </script></body></html>
-
-</body></html>
