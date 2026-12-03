@@ -828,8 +828,11 @@ function step(dt){
       if(!PW.ks){const m=Math.min(...C.sk.map(k=>AC[k]||0)),c=C.sk.filter(k=>(AC[k]||0)===m);PW.ks=c[Math.floor(rh()*c.length)]}
       const s=PW.ks,pc=st.x+S/2;let ok=false;
       if(s==='z'){for(const ta of[1.3,1.15,1.45,1.6]){const tx=pc+sp*ta;if(free(st.t+ta-.3,st.t+ta+.3)&&!nearX(tx-110,tx+110)){HZ.push({k:'z',tx,a:0,w0:st.t+ta-.3,w1:st.t+ta+.3});sfx('laser');ok=true;break}}}
-      else if(s==='f'||s==='r'){const v=s==='f'?230:170,x0=pc+Math.min(900,sp*2.2),cnt=s==='r'?(C.n>150?3:2):1,L=[];
-        for(let i=0;i<cnt;i++){const d=.7+i*.75,tm=(x0-pc+v*d)/(sp+v),xm=pc+sp*tm;if(!free(st.t+tm-.22,st.t+tm+.22)||nearX(xm-130,xm+130)||L.some(q=>Math.abs(q.w0-(st.t+tm-.22))<.5))break;
+      else if(s==='f'||s==='r'){const v=(s==='f'?230:170)*Math.min(1,600/sp),cnt=s==='r'?(C.n>150?3:2):1,L=[];
+        /* each wave / boulder appears just past the right edge of the screen at the moment it starts moving (after the warning),
+           so it always slides in from the edge however fast the level is. (It used to start a fixed 900px ahead, which on fast
+           levels like 90 put it right in front of you with no time to react, and later boulders behind you.) */
+        for(let i=0;i<cnt;i++){const d=.7+i*.75,x0=st.x-160+W+40+sp*d,tm=(x0-pc+v*d)/(sp+v),xm=pc+sp*tm;if(!free(st.t+tm-.22,st.t+tm+.22)||nearX(xm-130,xm+130)||L.some(q=>Math.abs(q.w0-(st.t+tm-.22))<.5))break;
           L.push({k:s,x0,v,d,a:0,w0:st.t+tm-.22,w1:st.t+tm+.22,r:s==='r'?13+rh()*5:16})}
         if(L.length){HZ.push(...L);sfx(s==='f'?'slow':'boom');if(s==='r')shake=.2;ok=true}}
       else if(s==='t'){if(!HZ.some(h=>h.k==='t')&&free(st.t+.3,st.t+2.3)&&nearX(pc+sp*.8,pc+sp*2.2)){HZ.push({k:'t',a:0,w0:st.t+.3,w1:st.t+2.3});sfx('slow');ok=true}}
