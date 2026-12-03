@@ -401,6 +401,8 @@ function ensureNames(rows){
 }
 const nameOf=r=>names[r.id]||('Player '+r.id.slice(0,4));
 function topRows(v,n){const rows=rowsFor(v),cut=rows.length>=n?rows[n-1].s:-Infinity;ensureNames(rows.filter(r=>r.s>=cut));return rows.slice(0,n)}
+/* the board opens on the level you played last (after a clear, lvl has already moved on to the next one) */
+const boardStart=()=>prog.ll||Math.max(1,Math.min(lvl,prog.done||1));
 const bvMove=d=>{bv=(bv+d+NL+1)%(NL+1)};
 async function submitLB(kind,v,s,t,w){
   if(!dbx||!uid||lbBusy)return;lbBusy=true;
@@ -595,7 +597,7 @@ const txtFx=(x,y,s,col)=>fx.push({k:2,x,y,vx:0,vy:-70,life:.8,max:.8,txt:s,col:c
 /* ---------- game logic ---------- */
 const hit=(ax,ay,aw,ah,bx,by,bw,bh)=>ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;
 function finish(win){
-  state=win?'win':'dead';endAt=performance.now();final=score(win);
+  state=win?'win':'dead';endAt=performance.now();final=score(win);if(!daily&&!practice)prog.ll=lvl;
   if(win&&!practice&&PW.try){prog.tr=prog.tr||{};delete prog.tr[tryKey()]}
   /* best % per level (for the progress-bar marker and the quick-retry banner) */
   if(!practice){const bk2=daily?'D'+todays:'L'+lvl,pc=win?100:Math.min(99,Math.floor(st.x/C.len*100));prog.bp=prog.bp||{};for(const k in prog.bp)if(k[0]==='D'&&k!==bk2)delete prog.bp[k];if(pc>(prog.bp[bk2]||0)){prog.bp[bk2]=pc;try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}}
@@ -848,7 +850,7 @@ function act(px,py){
     else if(inR(B.prac,px,py))startRun(false,true);
     else if(inR(B.daily,px,py))startRun(true,false);
     else if(inR(B.shop,px,py))state='shop';
-    else if(inR(B.board,px,py)){state='board';bv=lvl}
+    else if(inR(B.board,px,py)){state='board';bv=boardStart()}
     else if(inR(B.ach,px,py)){state='ach';sfx('click')}
     return;
   }
@@ -899,7 +901,7 @@ addEventListener('keydown',e=>{
   else if(state==='menu'){
     if(c==='KeyA')aniMove(1);else if(c==='ArrowLeft')lvMove(-1);else if(c==='ArrowRight')lvMove(1);else if(c==='PageUp')lvMove(10);else if(c==='PageDown')lvMove(-10);
     else if(c==='KeyO'||c==='ArrowDown')outMove(1);else if(c==='KeyD')startRun(true,false);
-    else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bv=lvl}else if(c==='KeyH')state='ach';
+    else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bv=boardStart()}else if(c==='KeyH')state='ach';
   }else if(state==='shop'&&conf&&c==='Escape')conf=null;
   else if(state==='board'&&(c==='ArrowLeft'||c==='ArrowRight'))bvMove(c==='ArrowLeft'?-1:1);
   else if(c==='Escape'||c==='KeyM')state='menu';
@@ -1707,7 +1709,7 @@ function draw(){
       txt(sbName?'all players':'everyone with access to this page',UW/2,114,12,'#789')}
     else{const src=bv===0?load('hd-'+todays):load('hd-L'+bv);rows=src.slice(0,10).map(r=>({n:'You',s:r.s,t:r.t,w:r.w,me:true}));
       txt('Shared board unavailable here — showing your runs on this device',UW/2,114,12,'#a77')}
-    if(!rows.length)txt(bv===0?'No runs yet today — play the DAILY level!':'No clears yet — be the first!',UW/2,220,16,'#9ab');
+    if(!rows.length)txt(bv===0?'No runs yet today — play the DAILY level!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
     rows.forEach((r,i)=>{const yy=146+i*22,col=r.me?'#ffe14d':'#cde';g.fillStyle=r.me?'rgba(180,140,255,.28)':i%2?'rgba(180,140,255,.06)':'rgba(180,140,255,.13)';g.fillRect(44,yy-16,672,21);
       txt('#'+(i+1),60,yy,15,col,'left');txt(r.n.slice(0,18),110,yy,15,col,'left');txt(r.s+' pts',520,yy,15,col,'right');txt(r.t.toFixed(1)+'s'+(r.w?' ✓':''),700,yy,15,col,'right')});
     btnR(B.back,'BACK','#7df',18);
