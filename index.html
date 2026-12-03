@@ -297,6 +297,14 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e});
 addEventListener('appinstalled',()=>{insEvt=null});
 if(SB_CFG.url&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const canInstall=()=>!!SB_CFG.url&&!standalone&&!!(insEvt||isIOS);
+/* links opened inside Instagram, TikTok, Facebook etc. can't be added to the home screen: those players are sent to Safari first */
+const inApp=/FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance|Snapchat|Twitter|Line\/|LinkedInApp|GSA\//.test(navigator.userAgent);
+let insMode='',insCard=false;
+/* invite players who are enjoying it: after 2 cleared levels, at most 3 times, 3 days apart */
+const insInvite=()=>canInstall()&&(prog.done||0)>=2&&(prog.insAsk||0)<3&&Date.now()-(prog.insAt||0)>3*864e5;
+function insGo(){if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else{insMode=inApp?'inapp':'ios';insMsgT=performance.now()+15000}}
+/* thank-you coins the first time the game is opened from the home screen */
+if(SB_CFG.url&&standalone)setTimeout(()=>{if(!prog.instR){prog.instR=1;prog.coins+=100;saveP();insMode='thanks';insMsgT=performance.now()+5000}},1500);
 let sbName=null,sbLink=null,myName='',linkKey='';
 async function sbInit(){
   const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null;
@@ -613,7 +621,7 @@ const txtFx=(x,y,s,col)=>fx.push({k:2,x,y,vx:0,vy:-70,life:.8,max:.8,txt:s,col:c
 /* ---------- game logic ---------- */
 const hit=(ax,ay,aw,ah,bx,by,bw,bh)=>ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;
 function finish(win){
-  state=win?'win':'dead';endAt=performance.now();final=score(win);if(!daily&&!practice)prog.ll=lvl;
+  state=win?'win':'dead';endAt=performance.now();final=score(win);if(win&&!practice&&!daily&&insInvite())insCard=true;if(!daily&&!practice)prog.ll=lvl;
   if(win&&!practice&&PW.try){prog.tr=prog.tr||{};delete prog.tr[tryKey()]}
   /* best % per level (for the progress-bar marker and the quick-retry banner) */
   if(!practice){const bk2=daily?'D'+todays:'L'+lvl,pc=win?100:Math.min(99,Math.floor(st.x/C.len*100));prog.bp=prog.bp||{};for(const k in prog.bp)if(k[0]==='D'&&k!==bk2)delete prog.bp[k];if(pc>(prog.bp[bk2]||0)){prog.bp[bk2]=pc;try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}}
@@ -801,7 +809,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],rep:[UW-210,396,190,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
 const jumpRect=()=>prog.lefty?[W-174-IR,H-58-IB,160,44]:[14+IL,H-58-IB,160,44];
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -855,10 +863,11 @@ function act(px,py){
   if(state==='pause'){if(k||inR(B.resume,px,py))resume();else if(inR(B.pmenu,px,py))state='menu';else if(inR(tglR(PY.snd),px,py))toggleMute();else if(inR(tglR(PY.btn),px,py))swapBtns();else if(volHit(PY.mus,'musV',px,py)||volHit(PY.sfx,'sfxV',px,py)){}else if(inR(B.prep,px,py))openReport();return}
   if(state==='menu'){
     if(insMsgT>performance.now()){insMsgT=0;return}
+    if(insCard){const y=!k&&inR(B.insY,px,py);if(k||y||inR(B.insN,px,py)){insCard=false;prog.insAsk=(prog.insAsk||0)+1;prog.insAt=Date.now();saveP();sfx('click');if(y)insGo()}return}
     if(k){startRun(false,false);return}
     if(inR(B.set,px,py)){state='settings';sfx('click')}
     else if(inR(B.bkp,px,py)){openSave();sfx('click')}
-    else if(canInstall()&&inR(B.inst,px,py)){sfx('click');if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else insMsgT=performance.now()+7000}
+    else if(canInstall()&&inR(B.inst,px,py)){sfx('click');insGo()}
     else if(inR(B.info,px,py)){state='info';sfx('click')}
     else if(inR(B.ani0,px,py))aniMove(-1);else if(inR(B.ani1,px,py))aniMove(1);
     else if(inR(B.lv0,px,py))lvMove(-1);else if(inR(B.lv1,px,py))lvMove(1);
@@ -1676,9 +1685,20 @@ function draw(){
     btnR(B.shop,'SHOP','#f3d',16);btnR(B.ach,'ACHIEVEMENTS','#ffa24a',15);btnR(B.board,'LEADERBOARDS','#b48cff',15);
     badge(B.ach[0]+B.ach[2]-6,B.ach[1]+4,achReady());
     txt('DAILY MISSION: '+mission.t+(prog.mDone===todays?'  ✓ done':'  (+25 coins)'),UW/2,428,12,prog.mDone===todays?'#5f8':'#ffe14d');
-    if(insMsgT>performance.now()){g.fillStyle='rgba(5,8,20,.94)';g.fillRect(150,150,500,150);g.strokeStyle='#ffe14d';g.lineWidth=2;g.strokeRect(150,150,500,150);
-      txt('INSTALL HUMDASH',UW/2,182,20,'#ffe14d');txt('1. Tap the Share button  ⬆  (in Safari\'s toolbar)',UW/2,216,14,'#fff');
-      txt('2. Choose  "Add to Home Screen"',UW/2,240,14,'#fff');txt('3. Tap  "Add"  — HumDash appears on your home screen',UW/2,264,14,'#fff');txt('tap anywhere to close',UW/2,288,11,'#789')}
+    if(insCard&&insMsgT<=performance.now()){g.fillStyle='rgba(5,8,20,.8)';g.fillRect(-OX,0,W,H);g.fillStyle='#0d1328';g.fillRect(150,110,500,230);g.strokeStyle='#ffe14d';g.lineWidth=2;g.strokeRect(150,110,500,230);
+      char(UW/2,152,40,-1,0,1);txt('GET HUMDASH ON YOUR HOME SCREEN',UW/2,196,17,'#ffe14d');
+      txt('Opens full screen like an app  •  plays offline',UW/2,222,13,'#fff');txt('Bonus: +100 coins the first time you open it from there!',UW/2,246,13,'#5f8');
+      btnR(B.insY,'INSTALL','#ffe14d',18);btnR(B.insN,'NOT NOW','#789',14)}
+    if(insMsgT>performance.now()){g.fillStyle='rgba(5,8,20,.8)';g.fillRect(-OX,0,W,H);g.fillStyle='#0d1328';g.fillRect(120,100,560,250);g.strokeStyle=insMode==='thanks'?'#5f8':'#ffe14d';g.lineWidth=2;g.strokeRect(120,100,560,250);
+      if(insMode==='thanks'){char(UW/2,170,56,-1,0,1);txt('THANKS FOR INSTALLING!',UW/2,236,22,'#5f8');txt('+100 coins',UW/2,268,20,'#ffe14d')}
+      else if(insMode==='inapp'){txt('OPEN IN SAFARI FIRST',UW/2,136,20,'#ffe14d');txt("This app's built-in browser can't add games to your home screen.",UW/2,170,13,'#fff');
+        txt('1. Tap  •••  (or the compass icon) at the top or bottom',UW/2,204,14,'#fff');txt('2. Choose  "Open in Safari"  (or "Open in browser")',UW/2,230,14,'#fff');txt('3. Tap  INSTALL APP  on the menu there',UW/2,256,14,'#fff')}
+      else{txt('ADD HUMDASH TO YOUR HOME SCREEN',UW/2,134,18,'#ffe14d');
+        const sx=230,sy=178;g.save();g.strokeStyle='#2ff';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(sx-6,sy-6);g.lineTo(sx-13,sy-6);g.lineTo(sx-13,sy+14);g.lineTo(sx+13,sy+14);g.lineTo(sx+13,sy-6);g.lineTo(sx+6,sy-6);g.moveTo(sx,sy+5);g.lineTo(sx,sy-18);g.moveTo(sx-6,sy-12);g.lineTo(sx,sy-18);g.lineTo(sx+6,sy-12);g.stroke();g.restore();
+        txt('1. Tap the Share button',260,174,15,'#fff','left');txt("in Safari's toolbar (bottom of the screen, or top-right)",260,194,11,'#9ab','left');
+        txt('2. Scroll down and tap  "Add to Home Screen"',UW/2,236,15,'#fff');txt('3. Tap  "Add"  in the top corner',UW/2,264,15,'#fff');
+        txt('Then open HumDash from your home screen for +100 coins!',UW/2,296,13,'#5f8')}
+      txt('tap anywhere to close',UW/2,332,11,'#789')}
   }else if(state==='shop'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
     txt('SHOP',24,44,32,'#f3d','left');txt('COINS '+prog.coins,UW-24,44,20,'#ffe14d','right');
