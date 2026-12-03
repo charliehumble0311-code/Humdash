@@ -197,7 +197,7 @@ const fx=[];
 let lvl=Math.min(NL,prog.done+1),daily=false,practice=false,C,obs=[],coins=[],HT=[],st={x:0,t:0},y=GY-S,vy=0,onG=true,gt=0,cd=0,cn=0,gp=0,nm=0,gr=1,jl=1,buf=0,pr=0,spn=0;
 let state='menu',endAt=0,want=false,jp=null,cur=null,final=0,rankTxt='',newUnl='',earned=0,shake=0,cp=null,HZ=[],lt=2,mt=2,kt=3,bossB=0,rj=0,rg=0,PW={},rh=Math.random,shopMsg='',shopT=0;
 const PH=250,FT=[[.8,30,'TOP!','#ffe14d'],[.6,20,'GREAT!','#f3d'],[.4,10,'NICE!','#2ff'],[.2,5,'GOOD','#5f8'],[0,0,'','#9ab']];
-let bountyPay=0,introK=[],introB=0,introNew={},introT=0,infoTab=0,KO=null,tokPay=0,flagPay=0,bonusPay=0,rateMax=0,flagMax=0,flagT=null,shopTab=0,conf=null,DJD=.12,djl=0,rate=null,bonus=0,winT=0,nextB=0,flash=0,flashC=0,flashX=0,flashY=0,ghostUsed=false,starsNow=0,missionOK=false,mission=null,cause='',rpOpen=false;
+let bountyPay=0,introK=[],introB=0,introNew={},introT=0,infoTab=0,KO=null,tokPay=0,flagPay=0,bonusPay=0,rateMax=0,flagMax=0,flagT=null,shopTab=1,conf=null,DJD=.12,djl=0,rate=null,bonus=0,winT=0,nextB=0,flash=0,flashC=0,flashX=0,flashY=0,ghostUsed=false,starsNow=0,missionOK=false,mission=null,cause='',rpOpen=false;
 const lvMove=d=>{lvl=Math.max(1,Math.min(NL,prog.test?NL:prog.done+1,lvl+d))};
 const aniMove=d=>{let i=prog.animal;for(let k=0;k<ANI.length;k++){i=(i+d+ANI.length)%ANI.length;if(aniOwned(i))break}prog.animal=i;saveP()};
 const outMove=d=>{let i=prog.outfit,n=OUT.length;for(let k=0;k<n;k++){i=(i+d+n)%n;if(outOpen(i))break}prog.outfit=i;saveP()};
@@ -888,10 +888,10 @@ function resume(){if(state==='pause'){state='run';musicStart()}}
 
 /* ---------- ui layout & input ---------- */
 const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
-  play:[30,300,240,54],prac:[280,300,240,54],daily:[530,300,240,54],shop:[30,364,240,42],ach:[280,364,240,42],board:[530,364,240,42],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
+  play:[30,300,240,54],prac:[30,364,240,42],daily:[530,300,240,54],shop:[280,300,240,54],ach:[280,364,240,42],board:[530,364,240,42],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[286,22,110,34],tabD:[404,22,110,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
-  tabS:[116,18,84,36],tabC:[204,18,128,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
+  tabC:[116,18,128,36],tabS:[248,18,84,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
   test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[20,14,190,36],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
 const jumpRect=()=>prog.lefty?[W-174-IR,H-58-IB,160,44]:[14+IL,H-58-IB,160,44];
@@ -1780,8 +1780,8 @@ function draw(){
     txt(prog.test?'test mode: any level, unranked':'world: '+th.n+(LTOF(lvl)&&lvl%10?'  •  '+LTN[LTOF(lvl)]+' LEVEL':'')+(lvl%100===0?'  •  BOSS RUSH x'+(lvl/100+1):''),587,isB?272:264,11,prog.test?'#ffa24a':'#9ab');
     /* actions */
     {const r=B.play;g.fillStyle='rgba(95,255,136,.16)';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,'PLAY ▶','#5f8',24)}
-    btnR(B.prac,'PRACTICE','#7df',18);btnR(B.daily,'DAILY','#ffe14d',18);
-    btnR(B.shop,'SHOP','#f3d',16);btnR(B.ach,'ACHIEVEMENTS','#ffa24a',15);btnR(B.board,'LEADERBOARDS','#b48cff',15);
+    btnR(B.prac,'PRACTICE','#7df',16);btnR(B.daily,'DAILY','#ffe14d',18);
+    btnR(B.shop,'SHOP','#f3d',18);btnR(B.ach,'ACHIEVEMENTS','#ffa24a',15);btnR(B.board,'LEADERBOARDS','#b48cff',15);
     badge(B.ach[0]+B.ach[2]-6,B.ach[1]+4,achReady());
     txt('DAILY MISSION: '+mission.t+(prog.mDone===todays?'  ✓ done':'  (+25 coins)'),UW/2,428,12,prog.mDone===todays?'#5f8':'#ffe14d');
     if(insCard&&insMsgT<=performance.now()){g.fillStyle='rgba(5,8,20,.8)';g.fillRect(-OX,0,W,H);g.fillStyle='#0d1328';g.fillRect(150,110,500,230);g.strokeStyle='#ffe14d';g.lineWidth=2;g.strokeRect(150,110,500,230);
