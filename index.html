@@ -303,9 +303,10 @@ const inApp=/FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance|Snapchat|Twitter|Li
 let insMode='',insCard=false;
 /* invite players who are enjoying it: after 2 cleared levels, at most 3 times, 3 days apart */
 const insInvite=()=>canInstall()&&(prog.done||0)>=2&&(prog.insAsk||0)<3&&Date.now()-(prog.insAt||0)>3*864e5;
-function insGo(){if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else{insMode=inApp?'inapp':'ios';insMsgT=performance.now()+15000}}
+function insGo(){if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else{insMode=inApp?'inapp':'ios';insMsgT=performance.now()+15000;if(!inApp&&(prog.done||0)>0)try{navigator.clipboard.writeText(saveCode()).catch(()=>{})}catch(e){}}}
 /* thank-you coins the first time the game is opened from the home screen */
-if(SB_CFG.url&&standalone)setTimeout(()=>{if(!prog.instR){prog.instR=1;prog.coins+=100;saveP();insMode='thanks';insMsgT=performance.now()+5000}},1500);
+let insSync=false;try{insSync=localStorage.getItem('hd-synced')==='1'}catch(e){}
+if(SB_CFG.url&&standalone)setTimeout(()=>{if(!prog.instR||insSync){try{localStorage.removeItem('hd-synced')}catch(e){}if(!prog.instR){prog.instR=1;prog.coins+=100;saveP()}insMode='thanks';insMsgT=performance.now()+(insSync?6500:5000)}},1500);
 let sbName=null,sbLink=null,myName='',linkKey='';
 async function sbInit(){
   const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null;
@@ -357,7 +358,9 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
   try{
     /* on claude.ai the page's own storage is used; anywhere else, Supabase if configured */
     if(window.claude&&claude.use){usr=await claude.use('user');dbx=await claude.use('db')}
-    else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;if(!myName)openName()}
+    else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;
+      if(syncIn&&syncIn.lk&&syncIn.lk!==linkKey){try{await sbLink(syncIn.lk);location.reload();return}catch(e){}}
+      if(!myName)openName()}
     if(!dbx)return;
     uid=usr&&usr.id?await usr.id():null;
     cloudInit();flushImp();
@@ -413,6 +416,21 @@ function readCode(c){
   try{c=c.replace(/\s+/g,'');const m=/^HD1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(c);if(!m)return null;const j=b64d(m[1]);
     if(hash(j+'humble').toString(36)!==m[2])return null;const o=JSON.parse(j);return o&&typeof o.done==='number'?o:null}catch(e){return null}
 }
+/* carry progress from Safari to the home-screen app. On iPhone the installed app gets its own empty storage, so in Safari
+   the page address quietly carries your save code (?sync=...). "Add to Home Screen" saves that address, and the app
+   loads the code on its first launch, signing in as the same player. Codes older than 3 days are ignored. */
+const syncIn=(()=>{try{const u=new URLSearchParams(location.search),c=u.get('sync');if(!c)return null;
+  history.replaceState(null,'',location.pathname);const t=parseInt(u.get('t')||'',36);
+  if(!standalone||!(Date.now()-t<3*864e5)||(prog.done||0)>0)return null;return readCode(c)}catch(e){return null}})();
+const syncIOS=!!SB_CFG.url&&isIOS&&!standalone&&!inApp;
+/* iPhone: without a manifest, Add to Home Screen keeps the current address (with the code) instead of the bare start page */
+if(syncIOS){const ml=document.querySelector('link[rel=manifest]');if(ml)ml.remove()}
+let syncK='',syncAt=0;
+function syncUrl(){if(!syncIOS)return;const k=prog.ts+'|'+linkKey;if(k===syncK&&Date.now()-syncAt<18e5)return;syncK=k;syncAt=Date.now();
+  try{history.replaceState(null,'',location.pathname+((prog.done||0)>0||linkKey?'?sync='+encodeURIComponent(saveCode())+'&t='+Date.now().toString(36):''))}catch(e){}}
+if(syncIOS){setTimeout(syncUrl,500);setInterval(syncUrl,3000)}
+if(syncIn){adoptProg(syncIn);prog.bkd=prog.done;saveP();insSync=true;try{localStorage.setItem('hd-synced','1')}catch(e){}
+  setTimeout(()=>{try{if(syncIn.lb)stashRuns(syncIn.lb,syncIn.done);flushImp()}catch(e){}},0)}
 function openSave(){nmOpen=false;prog.bkT=Date.now();try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}
   $('rpT').textContent='Save code';
   $('rpS').textContent=(cloudOk?'Your levels save to your account automatically. ':'Your levels are only saved in this browser, and updates or clearing your browser can wipe them. ')+'Tap COPY and keep the code in your notes. To restore, paste a code here and tap LOAD CODE.'+(linkKey&&myName?' This code also signs you in as '+myName+' on another device, so keep it private: anyone with it can play as you.':'');
@@ -1725,14 +1743,15 @@ function draw(){
       txt('Opens full screen like an app  •  plays offline',UW/2,222,13,'#fff');txt('Bonus: +100 coins the first time you open it from there!',UW/2,246,13,'#5f8');
       btnR(B.insY,'INSTALL','#ffe14d',18);btnR(B.insN,'NOT NOW','#789',14)}
     if(insMsgT>performance.now()){g.fillStyle='rgba(5,8,20,.8)';g.fillRect(-OX,0,W,H);g.fillStyle='#0d1328';g.fillRect(120,100,560,250);g.strokeStyle=insMode==='thanks'?'#5f8':'#ffe14d';g.lineWidth=2;g.strokeRect(120,100,560,250);
-      if(insMode==='thanks'){char(UW/2,170,56,-1,0,1);txt('THANKS FOR INSTALLING!',UW/2,236,22,'#5f8');txt('+100 coins',UW/2,268,20,'#ffe14d')}
+      if(insMode==='thanks'){char(UW/2,170,56,-1,0,1);txt('THANKS FOR INSTALLING!',UW/2,236,22,'#5f8');txt('+100 coins',UW/2,268,20,'#ffe14d');
+        if(insSync)txt('Your progress'+(myName?' and name ('+myName+')':'')+' came with you',UW/2,306,14,'#cde');else if(!(prog.done>0))txt('Played in the browser before? Tap SAVE / RESTORE and paste your save code',UW/2,306,12,'#9ab')}
       else if(insMode==='inapp'){txt('OPEN IN SAFARI FIRST',UW/2,136,20,'#ffe14d');txt("This app's built-in browser can't add games to your home screen.",UW/2,170,13,'#fff');
         txt('1. Tap  •••  (or the compass icon) at the top or bottom',UW/2,204,14,'#fff');txt('2. Choose  "Open in Safari"  (or "Open in browser")',UW/2,230,14,'#fff');txt('3. Tap  INSTALL APP  on the menu there',UW/2,256,14,'#fff')}
       else{txt('ADD HUMDASH TO YOUR HOME SCREEN',UW/2,134,18,'#ffe14d');
         const sx=230,sy=178;g.save();g.strokeStyle='#2ff';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(sx-6,sy-6);g.lineTo(sx-13,sy-6);g.lineTo(sx-13,sy+14);g.lineTo(sx+13,sy+14);g.lineTo(sx+13,sy-6);g.lineTo(sx+6,sy-6);g.moveTo(sx,sy+5);g.lineTo(sx,sy-18);g.moveTo(sx-6,sy-12);g.lineTo(sx,sy-18);g.lineTo(sx+6,sy-12);g.stroke();g.restore();
         txt('1. Tap the Share button',260,174,15,'#fff','left');txt("in Safari's toolbar (bottom of the screen, or top-right)",260,194,11,'#9ab','left');
         txt('2. Scroll down and tap  "Add to Home Screen"',UW/2,236,15,'#fff');txt('3. Tap  "Add"  in the top corner',UW/2,264,15,'#fff');
-        txt('Then open HumDash from your home screen for +100 coins!',UW/2,296,13,'#5f8')}
+        const cw=(prog.done||0)>0;txt('Then open HumDash from your home screen for +100 coins!',UW/2,cw?290:296,13,'#5f8');if(cw)txt('Your levels, coins and name come with you',UW/2,310,12,'#cde')}
       txt('tap anywhere to close',UW/2,332,11,'#789')}
   }else if(state==='shop'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
