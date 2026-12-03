@@ -2162,7 +2162,7 @@ function draw(){
   }else if(state==='shop'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
     if(shopTab===3){const nw=performance.now();g.fillStyle='rgba(20,110,50,.14)';g.fillRect(-(W-UW)/2,0,W,H);g.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<60;i++){const sp=18+ps(i+5)*30,fx=((ps(i)*(W+40)+Math.sin(nw/900+i)*14)%(W+40))-20-(W-UW)/2,fy=((nw/1000*sp+ps(i+40)*H)%(H+10))-5;g.beginPath();g.arc(fx,fy,1+ps(i+9)*2.2,0,7);g.fill()}}
-    txt('SHOP',20,44,30,shopTab===3?'#3ddc6a':'#f3d','left');txt('COINS '+prog.coins,UW-14,44,prog.coins>=1e5?14:16,'#ffe14d','right');
+    txt('SHOP',20,44,30,seasonOn()||shopTab===3?'#3ddc6a':'#f3d','left');txt('COINS '+prog.coins,UW-14,44,prog.coins>=1e5?14:16,'#ffe14d','right');
     btnR(B.tabS,'STYLE',shopTab===0?'#f3d':'#567',14);btnR(B.tabC,'CHARACTERS',shopTab===1?'#f3d':'#567',14);btnR(B.tabW,'WORLDS',shopTab===2?'#f3d':'#567',14);xmasBtn(B.tabX,'SEASONAL',14,shopTab===3?.5:.2,shopTab===3?'#9dffb4':'#3ddc6a',5,.62,performance.now());btnR(B.tabP,'POWER-UPS',shopTab===4?'#5f8':'#567',14);
     if(shopTab===3){txt('CHRISTMAS TRAILS',20,92,13,'#5f8','left');txt('CHRISTMAS EXPLOSIONS',410,92,13,'#ff6a6a','left');txt('CHRISTMAS CHARACTERS',20,234,13,'#ffe14d','left');txt('CHRISTMAS WORLDS',14+ANI.filter(a=>a.x===1).length*112+6,234,13,'#7df','left')}
     if(shopTab===0){txt('TRAILS',20,92,13,'#7df','left');txt('EXPLOSIONS',410,92,13,'#7df','left')}
