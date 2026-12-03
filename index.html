@@ -448,6 +448,8 @@ function topRows(v,n){const rows=rowsFor(v),cut=rows.length>=n?rows[n-1].s:-Infi
 /* the board opens on the level you played last (after a clear, lvl has already moved on to the next one) */
 const boardStart=()=>prog.ll||Math.max(1,Math.min(lvl,prog.done||1));
 const bvMove=d=>{bv=(bv+d+NL+1)%(NL+1)};
+/* ±10 jumps to the next/previous boss level (10, 20, 30…); past the ends it wraps through the daily board */
+const bvJump=d=>{bv=d>0?(bv>=NL?0:Math.min(NL,Math.floor(bv/10)*10+10)):(bv===0?NL:Math.ceil(bv/10)*10-10)};
 async function submitLB(kind,v,s,t,w){
   if(!dbx||!uid||lbBusy)return;lbBusy=true;
   try{
@@ -834,7 +836,7 @@ function resume(){if(state==='pause'){state='run';musicStart()}}
 const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
   play:[30,300,240,54],prac:[280,300,240,54],daily:[530,300,240,54],shop:[30,364,240,42],ach:[280,364,240,42],board:[530,364,240,42],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
-  bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
+  bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],bm10:[130,62,62,34],bp10:[608,62,62,34],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
   test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[20,14,190,36],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
@@ -936,7 +938,7 @@ function act(px,py){
     }
     return;
   }
-  if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1)}return}
+  if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1);else if(inR(B.bm10,px,py))bvJump(-1);else if(inR(B.bp10,px,py))bvJump(1)}return}
   if(state==='win'&&C.boss&&!PW.koR&&performance.now()-endAt<KO_T*1000){if(performance.now()-endAt>500){endAt-=KO_T*1000;winT-=KO_T*1000}return}
   if(performance.now()-endAt<350)return;
   /* crash and results screens: report top-left, menu top-right */
@@ -960,6 +962,7 @@ addEventListener('keydown',e=>{
     else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bv=boardStart()}else if(c==='KeyH')state='ach';
   }else if(state==='shop'&&conf&&c==='Escape')conf=null;
   else if(state==='board'&&(c==='ArrowLeft'||c==='ArrowRight'))bvMove(c==='ArrowLeft'?-1:1);
+  else if(state==='board'&&(c==='ArrowUp'||c==='ArrowDown'))bvJump(c==='ArrowDown'?-1:1);
   else if(c==='Escape'||c==='KeyM')state='menu';
 });
 addEventListener('keyup',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code))want=false});
@@ -1775,7 +1778,7 @@ function draw(){
   }else if(state==='board'){
     g.fillStyle='rgba(5,8,20,.92)';g.fillRect(-OX,0,W,H);
     txt('LEADERBOARDS',24,44,26,'#b48cff','left');if(sbName){if(myName)txt('PLAYING AS  '+myName,780,42,13,'#d8c4ff','right');else btnR(B.bname,'PICK YOUR NAME','#ffe14d',12)}
-    btnR(B.bv0,'<','#b48cff');btnR(B.bv1,'>','#b48cff');
+    btnR(B.bm10,'-10','#b48cff',14);btnR(B.bv0,'<','#b48cff');btnR(B.bv1,'>','#b48cff');btnR(B.bp10,'+10','#b48cff',14);
     txt(bv===0?'DAILY  '+todays:'LEVEL '+bv+(bv%10===0?'  BOSS':''),UW/2,87,20,bv===0?'#d8c4ff':'#fff');
     let rows;
     if(lbOk){const all=topRows(bv,10);rows=all.map(r=>({n:nameOf(r),s:r.s,t:r.t,w:r.w,me:r.id===uid}));
