@@ -454,7 +454,10 @@ function limits(v){
   const l=gen(),r={minT:C.len/Math.max(C.base+C.ramp,Math.min(SPMAX,(C.base+C.ramp)*1.4))-.5,maxS:l.c.length*100+l.o.length*50+Math.floor(C.len/20)+l.o.filter(o=>o.t==='w').length*150+Math.round(C.len*.35)+50+l.c.length*100+(C.bc||[]).length*100+(C.boss?750*C.bq.length:0),dsh:l.o.filter(o=>o.k==='dash').length};r.minT-=r.dsh*.4;
   daily=sd;lvl=sl;C=sc;lim[v]=r;return r;
 }
-function rowsFor(v){
+/* cached: the board is drawn every frame, so only re-sort when the scores, the names or the board change */
+let rfC={};
+function rowsFor(v){const nk=Object.keys(names).length;if(rfC.v===v&&rfC.a===lbAll&&rfC.n===nk&&rfC.d===todays)return rfC.o;const o=rowsFor0(v);rfC={v,a:lbAll,n:nk,d:todays,o};return o}
+function rowsFor0(v){
   const out=[],L=limits(v);
   for(const d of lbAll){
     if(v===0){const e=d.days&&d.days[todays];if(e&&typeof e.s==='number')out.push({id:d.id,s:e.s,t:e.t,w:!!e.w})}
@@ -476,9 +479,11 @@ function topRows(v,n){const rows=rowsFor(v),cut=rows.length>=n?rows[n-1].s:-Infi
 const boardStart=()=>prog.ll||Math.max(1,Math.min(lvl,prog.done||1));
 /* leaderboard scrolling: top 100 per board, 10 rows on screen */
 let bsc=0,bscV=-1,bsN=0,bDrag=null;const bScroll=d=>{bsc=Math.max(0,Math.min(Math.max(0,bsN-10),bsc+d))};
-const bvMove=d=>{bv=(bv+d+NL+1)%(NL+1)};
-/* ±10 jumps to the next/previous boss level (10, 20, 30…); past the ends it wraps through the daily board */
-const bvJump=d=>{bv=d>0?(bv>=NL?0:Math.min(NL,Math.floor(bv/10)*10+10)):(bv===0?NL:Math.ceil(bv/10)*10-10)};
+/* LEVELS tab: bv is 1..NL and the arrows wrap within the levels; DAILY tab: bv is 0 */
+const bvMove=d=>{if(bv)bv=(bv-1+d+NL)%NL+1};
+/* ±10 jumps to the next/previous boss level (10, 20, 30…), wrapping 500 → 10 and 10 → 500 */
+let bvL=1;const bvJump=d=>{if(!bv)return;bv=d>0?(bv>=NL?10:Math.min(NL,Math.floor(bv/10)*10+10)):(bv<=10?NL:Math.ceil(bv/10)*10-10)};
+const bTab=t=>{if(t==='D'){if(bv)bvL=bv;bv=0}else if(!bv)bv=bvL||boardStart()};
 async function submitLB(kind,v,s,t,w){
   if(!dbx||!uid||lbBusy)return;lbBusy=true;
   try{
@@ -865,7 +870,7 @@ function resume(){if(state==='pause'){state='run';musicStart()}}
 const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
   play:[30,300,240,54],prac:[280,300,240,54],daily:[530,300,240,54],shop:[30,364,240,42],ach:[280,364,240,42],board:[530,364,240,42],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
-  bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
+  bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[286,22,110,34],tabD:[404,22,110,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
   test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[20,14,190,36],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
@@ -935,7 +940,7 @@ function act(px,py){
     else if(inR(B.prac,px,py))startRun(false,true);
     else if(inR(B.daily,px,py))startRun(true,false);
     else if(inR(B.shop,px,py))state='shop';
-    else if(inR(B.board,px,py)){state='board';bv=boardStart()}
+    else if(inR(B.board,px,py)){state='board';bvL=boardStart();bv=daily?0:bvL}
     else if(inR(B.ach,px,py)){state='ach';sfx('click')}
     return;
   }
@@ -967,7 +972,7 @@ function act(px,py){
     }
     return;
   }
-  if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.bv0,px,py))bvMove(-1);else if(inR(B.bv1,px,py))bvMove(1);else if(inR(B.bm10,px,py))bvJump(-1);else if(inR(B.bp10,px,py))bvJump(1);else if(bsN>10&&inR(B.bup,px,py))bScroll(-10);else if(bsN>10&&inR(B.bdn,px,py))bScroll(10);else if(py>124&&py<380&&px>40&&px<720)bDrag={y:py,s:bsc}}return}
+  if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.tabL,px,py))bTab('L');else if(inR(B.tabD,px,py))bTab('D');else if(bv&&inR(B.bv0,px,py))bvMove(-1);else if(bv&&inR(B.bv1,px,py))bvMove(1);else if(bv&&inR(B.bm10,px,py))bvJump(-1);else if(bv&&inR(B.bp10,px,py))bvJump(1);else if(bsN>10&&inR(B.bup,px,py))bScroll(-10);else if(bsN>10&&inR(B.bdn,px,py))bScroll(10);else if(py>124&&py<380&&px>40&&px<720)bDrag={y:py,s:bsc}}return}
   if(state==='win'&&C.boss&&!PW.koR&&performance.now()-endAt<KO_T*1000){if(performance.now()-endAt>500){endAt-=KO_T*1000;winT-=KO_T*1000}return}
   if(performance.now()-endAt<350)return;
   /* crash and results screens: report top-left, menu top-right */
@@ -988,9 +993,10 @@ addEventListener('keydown',e=>{
   else if(state==='menu'){
     if(c==='KeyA')aniMove(1);else if(c==='ArrowLeft')lvMove(-1);else if(c==='ArrowRight')lvMove(1);else if(c==='PageUp')lvMove(10);else if(c==='PageDown')lvMove(-10);
     else if(c==='KeyO'||c==='ArrowDown')outMove(1);else if(c==='KeyD')startRun(true,false);
-    else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bv=boardStart()}else if(c==='KeyH')state='ach';
+    else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bvL=boardStart();bv=daily?0:bvL}else if(c==='KeyH')state='ach';
   }else if(state==='shop'&&conf&&c==='Escape')conf=null;
   else if(state==='board'&&(c==='ArrowLeft'||c==='ArrowRight'))bvMove(c==='ArrowLeft'?-1:1);
+  else if(state==='board'&&(c==='KeyL'||c==='KeyD'))bTab(c==='KeyD'?'D':'L');
   else if(state==='board'&&(c==='ArrowUp'||c==='ArrowDown'))bvJump(c==='ArrowDown'?-1:1);
   else if(c==='Escape'||c==='KeyM')state='menu';
 });
@@ -1811,8 +1817,12 @@ function draw(){
   }else if(state==='board'){
     g.fillStyle='rgba(5,8,20,.92)';g.fillRect(-OX,0,W,H);
     txt('LEADERBOARDS',24,44,26,'#b48cff','left');if(sbName){if(myName)txt('PLAYING AS  '+myName,780,42,13,'#d8c4ff','right');else btnR(B.bname,'PICK YOUR NAME','#ffe14d',12)}
-    btnR(B.bm10,'-10','#b48cff',14);btnR(B.bv0,'<','#b48cff');btnR(B.bv1,'>','#b48cff');btnR(B.bp10,'+10','#b48cff',14);
-    txt(bv===0?'DAILY  '+todays:'LEVEL '+bv+(bv%10===0?'  BOSS':''),UW/2,87,20,bv===0?'#d8c4ff':'#fff');
+    /* tabs: LEVELS (any level, with arrows) and DAILY (today's daily level) */
+    for(const[k,lb2,on]of[['tabL','LEVELS',bv>0],['tabD','DAILY',bv===0]]){const r=B[k];if(on){g.fillStyle='rgba(180,140,255,.32)';g.fillRect(r[0],r[1],r[2],r[3])}btnR(r,lb2,on?'#fff':'#8a7aa8',14)}
+    if(bv){btnR(B.bm10,'-10','#b48cff',14);btnR(B.bv0,'<','#b48cff');btnR(B.bv1,'>','#b48cff');btnR(B.bp10,'+10','#b48cff',14);
+      txt('LEVEL '+bv+(bv%10===0?'  BOSS':''),UW/2,87,20,'#fff')}
+    else{const ms=Date.parse(todays+'T00:00:00Z')+864e5-Date.now(),hh=Math.max(0,Math.floor(ms/36e5)),mm=Math.max(0,Math.floor(ms%36e5/6e4));
+      txt('DAILY  '+todays,UW/2,80,20,'#d8c4ff');txt('new daily level in '+hh+'h '+mm+'m',UW/2,98,11,'#8a7aa8')}
     let rows;
     let r0=0,mine=null;
     if(lbOk){const full=rowsFor(bv),all=topRows(bv,100),mi=full.findIndex(r=>r.id===uid);bsN=all.length;
@@ -1824,7 +1834,7 @@ function draw(){
       txt(sbName?'all players':'everyone with access to this page',UW/2,114,12,'#789')}
     else{const src=bv===0?load('hd-'+todays):load('hd-L'+bv);rows=src.slice(0,10).map(r=>({n:'You',s:r.s,t:r.t,w:r.w,me:true}));
       txt('Shared board unavailable here — showing your runs on this device',UW/2,114,12,'#a77')}
-    if(!rows.length)txt(bv===0?'No runs yet today — play the DAILY level!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
+    if(!rows.length)txt(bv===0?'No runs yet today — play the DAILY level from the menu!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
     rows.forEach((r,i)=>{const yy=146+i*22,col=r.me?'#ffe14d':'#cde';g.fillStyle=r.me?'rgba(180,140,255,.28)':i%2?'rgba(180,140,255,.06)':'rgba(180,140,255,.13)';g.fillRect(44,yy-16,672,21);
       txt('#'+(r0+i+1),60,yy,15,col,'left');txt(r.n.slice(0,18),110,yy,15,col,'left');txt(r.s+' pts',520,yy,15,col,'right');txt(r.t.toFixed(1)+'s'+(r.w?' ✓':''),700,yy,15,col,'right')});
     /* your own rank stays visible when you've scrolled away from it */
