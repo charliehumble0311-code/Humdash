@@ -947,6 +947,7 @@ function shopRows(){
 function act(px,py){
   const k=px===null;
   if(state==='run')return;
+  if(frBan&&!k&&inR(frBan,px,py)&&!mp){frNotes.shift();frBan=null;state='friends';frS=0;sfx('click');return}
   if(mpInv&&!['intro','pause'].includes(state)){if(!k&&inR(B.iYes,px,py))mpAccept();else if(!k&&inR(B.iNo,px,py))mpDecline();return}
   if(state==='friends'){if(!k)friendsAct(px,py);return}
   if(state==='modes'){if(!k)modesAct(px,py);return}
@@ -1085,7 +1086,7 @@ function rtConnect(){
   ws.onerror=()=>{try{ws.close()}catch(e){}};
 }
 /* lobby: everyone online shares one presence channel (key = player id, payload = name + status); invites are broadcasts addressed to one id */
-let lobT='',lobS='',lobAt=0;
+let lobT='',lobS='',lobAt=0,lobJ=0,frBan=null;const frWas={},frNoteAt={},frNotes=[];
 /* what friends see: status, plus the level and mode you're playing */
 const myTrack=()=>{const s=myStat();return{n:myName,s,l:s==='m'?0:mp?mp.lv:daily?0:lvl,k:mp?mp.mode:s==='m'?'':daily?'dy':practice?'pr':''}};
 const trKey=t=>t.s+'|'+t.l+'|'+t.k;
@@ -1096,12 +1097,18 @@ const myStat=()=>mp?'x':['run','intro','pause','dead','win'].includes(state)?'p'
 const frOn=id=>{const c=lobT&&RT.ch[lobT],a=c&&c.pres[id];return a&&a.length?a[a.length-1]:null};
 const frs=()=>Array.isArray(prog.fr)?prog.fr:(prog.fr=[]);
 const toast=s=>{mpMsgS=s;mpMsgT=performance.now()+3200};
-function frAdd(f){if(!f||!f.id||f.id===uid)return false;const L=frs(),o=L.find(q=>q.id===f.id);if(o){o.n=f.n||o.n;return false}if(L.length>=50){toast('Friends list is full (50)');return false}L.push({id:f.id,n:(f.n||'').slice(0,16)});saveP();return true}
+function frAdd(f){if(!f||!f.id||f.id===uid)return false;const L=frs(),o=L.find(q=>q.id===f.id);if(o){o.n=f.n||o.n;return false}if(L.length>=50){toast('Friends list is full (50)');return false}L.push({id:f.id,n:(f.n||'').slice(0,16)});frWas[f.id]=!!frOn(f.id);saveP();return true}
 function frDel(id){prog.fr=frs().filter(q=>q.id!==id);saveP()}
 const busyNow=()=>!!(mp||rpOpen||['run','intro','pause'].includes(state));
 const clampLv=v=>Math.max(1,Math.min(NL,v|0||1));
 function lobbyMsg(ev,p){
-  if(ev==='pres'){for(const f of frs()){const o=frOn(f.id);if(o&&o.n&&o.n!==f.n)f.n=o.n}return}
+  if(ev==='joined'){lobJ=performance.now();return}
+  if(ev==='pres'){const now=performance.now(),quiet=now-lobJ<4000;
+    for(const f of frs()){const o=frOn(f.id);if(o&&o.n&&o.n!==f.n)f.n=o.n;
+      /* a friend just came online: banner + soft chime (not for everyone already online when you connect, and at most once per 5 min each) */
+      if(o&&!frWas[f.id]&&!quiet&&now-(frNoteAt[f.id]||-3e5)>3e5){frNoteAt[f.id]=now;frNotes.push({n:f.n,at:0});if(frNotes.length>3)frNotes.shift()}
+      frWas[f.id]=!!o}
+    return}
   if(p.to!==uid||!p.from)return;
   if(ev==='inv'){if(busyNow()||mpInv){rtCast(lobT,'dec',{to:p.from,from:uid,room:p.room,why:'busy'});return}
     mpInv={from:p.from,fn:String(p.fn||'A player').slice(0,16),m:CAP[p.m]?p.m:'t',lv:clampLv(p.lv),room:String(p.room||'').slice(0,24),at:performance.now()};sfx('coin');vib(20)}
@@ -1284,6 +1291,13 @@ function mpOverlay(){const now=performance.now();
     txt(mpInv.fn+' invited you!',UW/2,180,20,'#fff');txt(MODEN[mpInv.m]+' · level '+mpInv.lv,UW/2,206,14,MODEC[mpInv.m]);
     const f=1-(now-mpInv.at)/30000;g.fillStyle='#223';g.fillRect(240,222,320,4);g.fillStyle='#ffe14d';g.fillRect(240,222,320*Math.max(0,f),4);
     btnR(B.iYes,'ACCEPT','#5f8',16);btnR(B.iNo,'NOT NOW','#ffa24a',14)}
+  /* friend-online banner: slides in at the top for 3.5s, one at a time; tap it (off the run screen) to open FRIENDS */
+  frBan=null;if(frNotes.length){const fn=frNotes[0];if(!fn.at){fn.at=now;sfx('coin');vib(10)}const t=(now-fn.at)/1000;
+    if(t>3.5)frNotes.shift();else{const run=['run','intro','pause'].includes(state),sl=Math.min(1,t*5,(3.5-t)*5),msg=fn.n+' is online',y0=run?92:6;
+      g.font='bold 14px ui-monospace,Menlo,monospace';const w=g.measureText(msg).width+56,x0=UW/2-w/2,yy=y0-36*(1-sl);
+      g.globalAlpha=sl;g.fillStyle='rgba(8,30,18,.92)';rr(x0,yy,w,30,15);g.fill();g.strokeStyle='#5f8';g.lineWidth=1.5;g.beginPath();g.roundRect?g.roundRect(x0,yy,w,30,15):g.rect(x0,yy,w,30);g.stroke();
+      dot(x0+18,yy+15,5,'#5f8');g.globalAlpha=sl*(.3+.3*Math.sin(now/150));dot(x0+18,yy+15,9,'#5f8');g.globalAlpha=sl;txt(msg,x0+32,yy+20,14,'#fff','left');g.globalAlpha=1;
+      if(!run)frBan=[x0,yy,w,30]}}
   if(mpMsgT>now&&state!=='run'){g.font='bold 13px ui-monospace,Menlo,monospace';const w=g.measureText(mpMsgS).width+30;g.fillStyle='rgba(0,0,0,.8)';g.fillRect(UW/2-w/2,318,w,30);g.strokeStyle='#f3d';g.lineWidth=1.5;g.strokeRect(UW/2-w/2,318,w,30);txt(mpMsgS,UW/2,338,13,'#fff')}}
 /* taps */
 function modesAct(px,py){if(inR(B.back,px,py)){state='menu';return}
