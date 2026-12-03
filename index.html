@@ -196,10 +196,10 @@ function shareRun(){const t='I beat '+(daily?'the HumDash daily level':(C.boss?'
   const done=l=>{shareL=l;shareT=performance.now()+1800};
   try{if(navigator.share){navigator.share({title:'HumDash',text:t,url:SHARE_URL}).catch(()=>{});return}
     navigator.clipboard.writeText(t+' '+SHARE_URL).then(()=>done('COPIED!'),()=>done('CAN\'T COPY'))}catch(e){done('CAN\'T COPY')}}
-/* golden characters: each character's gold version unlocks for free once you own it and have cleared enough levels.
-   Cheapest characters first (level 20), the priciest last (level 500) */
+/* golden characters: each character's gold version becomes available once you own it and have cleared enough levels
+   (cheapest characters first at level 20, the priciest last at 500), then costs GOLDC coins */
 const GOLDL={};ANI.map((a,i)=>[a.c||0,i]).sort((p,q)=>p[0]-q[0]||p[1]-q[1]).forEach(([,i],r,arr)=>{GOLDL[ANI[i].id]=Math.round((20+r*480/Math.max(1,arr.length-1))/5)*5});
-const goldOwn=i=>aniOwned(i)&&(prog.done||0)>=GOLDL[ANI[i].id],goldOn=i=>goldOwn(i)&&!(prog.ngd||{})[ANI[i].id];
+const GOLDC=2500,goldAvail=i=>aniOwned(i)&&(prog.done||0)>=GOLDL[ANI[i].id],goldOwn=i=>aniOwned(i)&&prog.own.includes('gold:'+ANI[i].id),goldOn=i=>goldOwn(i)&&!(prog.ngd||{})[ANI[i].id];
 const chOf=l=>Math.ceil(l/10),chStars=k=>{let n=0;for(let l=k*10-9;l<=k*10;l++)n+=prog.stars[l]||0;return n},chPay=k=>50+5*k;
 const achReady=c=>ACH.filter(a=>(c===undefined||a.cat===c)&&achClaim(a)).length;
 let achTab=0;
@@ -762,7 +762,7 @@ function finish(win){
       const tot=coins.length;starsNow=1+(cn>=Math.ceil(.75*tot)?1:0)+(cn>=Math.ceil(.9*tot)?1:0);
       const old=prog.stars[lvl]||0;if(starsNow>old){earned+=5*(starsNow-old);prog.stars[lvl]=starsNow}
       {const k=chOf(lvl);prog.chp=prog.chp||{};if(!prog.chp[k]&&chStars(k)>=30){prog.chp[k]=1;earned+=chPay(k);chMsg='CHAPTER '+k+' PERFECT!  +'+chPay(k)+' coins'}}
-      if(lvl>prog.done){const no=OUT.filter((_,i)=>UNL[i]>prog.done&&UNL[i]<=lvl),nw=WORLDS.filter(w=>w.u>prog.done&&w.u<=lvl).map(w=>w.n),gN=ANI.filter((a,i)=>aniOwned(i)&&GOLDL[a.id]>prog.done&&GOLDL[a.id]<=lvl).map(a=>a.n);prog.done=lvl;const t=[];if(no.length)t.push('NEW OUTFIT: '+no.join(', '));if(nw.length)t.push('NEW WORLD: '+nw.join(', '));if(lvl===NL)t.unshift('YOU BEAT HUMDASH!  ENDLESS MODE UNLOCKED (level picker, after 500)');{if(gN.length)t.push('GOLDEN '+gN.join(', ').toUpperCase()+' UNLOCKED')}newUnl=t.join('  •  ')}
+      if(lvl>prog.done){const no=OUT.filter((_,i)=>UNL[i]>prog.done&&UNL[i]<=lvl),nw=WORLDS.filter(w=>w.u>prog.done&&w.u<=lvl).map(w=>w.n),gN=ANI.filter((a,i)=>aniOwned(i)&&GOLDL[a.id]>prog.done&&GOLDL[a.id]<=lvl).map(a=>a.n);prog.done=lvl;const t=[];if(no.length)t.push('NEW OUTFIT: '+no.join(', '));if(nw.length)t.push('NEW WORLD: '+nw.join(', '));if(lvl===NL)t.unshift('YOU BEAT HUMDASH!  ENDLESS MODE UNLOCKED (level picker, after 500)');{if(gN.length)t.push('GOLDEN '+gN.join(', ').toUpperCase()+' NOW IN THE SHOP')}newUnl=t.join('  •  ')}
     }
   }
   prog.eb[ek]=eb;
@@ -1045,7 +1045,7 @@ function act(px,py){
     if(inR(B.back,px,py)){state='menu';return}
     if(inR(B.tabS,px,py)){shopTab=0;sfx('click');return}
     if(inR(B.tabC,px,py)){shopTab=1;sfx('click');return}
-    if(shopTab===1&&inR(B.gold,px,py)){const i=prog.animal,A=ANI[i];if(goldOwn(i)){prog.ngd=prog.ngd||{};prog.ngd[A.id]=!prog.ngd[A.id];saveP();sfx('click')}else{shopMsg='Clear level '+GOLDL[A.id]+' to unlock the Golden '+A.n;shopT=performance.now()+1800}return}
+    if(shopTab===1&&inR(B.gold,px,py)){const i=prog.animal,A=ANI[i];if(goldOwn(i)){prog.ngd=prog.ngd||{};prog.ngd[A.id]=!prog.ngd[A.id];saveP();sfx('click')}else if(!goldAvail(i)){shopMsg='Clear level '+GOLDL[A.id]+' to unlock the Golden '+A.n;shopT=performance.now()+1800}else if(prog.coins>=GOLDC){conf={cat:'gold',it:{id:A.id,n:'Golden '+A.n,c:GOLDC}};sfx('click')}else{shopMsg='Golden '+A.n+' needs '+(GOLDC-prog.coins)+' more coins';shopT=performance.now()+1800}return}
     if(inR(B.tabW,px,py)){shopTab=2;sfx('click');return}
     if(inR(B.tabX,px,py)){shopTab=3;sfx('click');return}
     if(inR(B.tabP,px,py)){shopTab=4;sfx('click');return}
@@ -2274,10 +2274,10 @@ function draw(){
       txt(rw.it.n,rw.r[0]+10,rw.r[1]+18,14,'#fff','left');shopPrev(rw,rw.r[0]+190,rw.r[1]+12.5);
       txt(eq?'EQUIPPED':own?'OWNED':offSeason(rw.it)?'NOV – JAN':rw.it.c+' coins',rw.r[0]+rw.r[2]-10,rw.r[1]+18,12,eq?'#5f8':own?'#7df':(prog.coins>=rw.it.c?'#ffe14d':'#a77'),'right');
     }
-    if(shopTab===1){const i=prog.animal,A=ANI[i],o=goldOwn(i),r=B.gold,pl=.5+.5*Math.sin(performance.now()/300);
-      g.fillStyle='rgba(255,213,74,'+(o?.08+.08*pl:.03)+')';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,o?'GOLDEN '+A.n.toUpperCase()+': '+(goldOn(i)?'ON':'OFF'):'GOLDEN '+A.n.toUpperCase(),o?'#ffd54a':'#7a6a3a',A.n.length>9?11:13);
-      if(!o)txt('unlocks at level '+GOLDL[A.id],r[0]+r[2]/2,r[1]+r[3]+12,10,'#a98');
-      if(shopMsg&&performance.now()<shopT)txtFit(shopMsg,335,420,13,'#ffe14d',380);else txt('Gold versions unlock as you clear levels',335,420,11,'#789')}
+    if(shopTab===1){const i=prog.animal,A=ANI[i],o=goldOwn(i),av=goldAvail(i),r=B.gold,pl=.5+.5*Math.sin(performance.now()/300);
+      g.fillStyle='rgba(255,213,74,'+(o?.12:av?.08+.08*pl:.03)+')';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,o?'GOLDEN '+A.n.toUpperCase()+': '+(goldOn(i)?'ON':'OFF'):'GOLDEN '+A.n.toUpperCase(),o||av?'#ffd54a':'#7a6a3a',A.n.length>9?11:13);
+      if(!o)txt(av?GOLDC+' coins':'unlocks at level '+GOLDL[A.id]+'  •  '+GOLDC+' coins',r[0]+r[2]/2,r[1]+r[3]+12,10,av?(prog.coins>=GOLDC?'#ffe14d':'#a77'):'#a98');
+      if(shopMsg&&performance.now()<shopT)txtFit(shopMsg,335,420,13,'#ffe14d',380);else txt('Gold versions unlock with levels, then cost coins',335,420,11,'#789')}
     else if(shopMsg&&performance.now()<shopT)txt(shopMsg,UW/2+60,420,16,'#ffe14d');
     else txt(shopTab===2?'Auto uses each level\'s own world. Clear levels to unlock more.':shopTab===4?'Boosts work on normal levels, not practice or the daily. Turn one OFF to save it.':shopTab===3?(seasonOn()?'CHRISTMAS SEASON: on sale until the end of January':'Out of season: Christmas items return in November. Owned items stay yours.'):'Tap to equip, or to buy (you confirm first).',UW/2+60,420,11,shopTab===3?'#ff8a8a':'#789');
     btnR(B.back,'BACK','#7df',18);
