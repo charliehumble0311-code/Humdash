@@ -280,12 +280,13 @@ function musicTick(){
 /* ---------- own backend for hosting outside claude.ai ----------
    Paste your Supabase project URL and anon (public) key here; leave blank for on-device only.
    The anon key is meant to be public: row-level security in supabase.sql protects every player's data. */
-const SB_CFG={url:'',key:''};
+const SB_CFG={url:'https://iblbeooyvpilcjmchupg.supabase.co',key:'sb_publishable_-6_TBjDLmG8_z5WE7AX_yA_R63JAi-k'};
 let sbName=null,sbLink=null,myName='',linkKey='';
 async function sbInit(){
   const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null;
   try{ses=JSON.parse(localStorage.getItem('hd-sb'))}catch(e){}
-  const H=t=>({apikey:K,Authorization:'Bearer '+(t||K),'Content-Type':'application/json'});
+  /* new 'sb_publishable_' keys are not JWTs, so they only go in the apikey header */
+  const H=t=>Object.assign({apikey:K,'Content-Type':'application/json'},t||/^eyJ/.test(K)?{Authorization:'Bearer '+(t||K)}:{});
   const auth=async(path,body)=>{const r=await fetch(U+'/auth/v1/'+path,{method:'POST',headers:H(),body:JSON.stringify(body)});if(!r.ok)throw new Error('auth '+r.status);
     const j=await r.json();ses={a:j.access_token,r:j.refresh_token,id:j.user.id,exp:Date.now()+(j.expires_in||3600)*1000-60000};try{localStorage.setItem('hd-sb',JSON.stringify(ses))}catch(e){}};
   /* anonymous sign-in: every device gets its own private player id, no email needed */
