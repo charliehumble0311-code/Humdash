@@ -194,7 +194,7 @@ const offSeason=it=>it.x===1&&!seasonOn();
 
 /* ---------- state ---------- */
 const fx=[];
-let lvl=Math.min(NL,prog.done+1),daily=false,practice=false,C,obs=[],coins=[],HT=[],st={x:0,t:0},y=GY-S,vy=0,onG=true,gt=0,cd=0,cn=0,gp=0,nm=0,gr=1,jl=1,buf=0;
+let lvl=Math.min(NL,prog.done+1),daily=false,practice=false,C,obs=[],coins=[],HT=[],st={x:0,t:0},y=GY-S,vy=0,onG=true,gt=0,cd=0,cn=0,gp=0,nm=0,gr=1,jl=1,buf=0,pr=0,spn=0;
 let state='menu',endAt=0,want=false,jp=null,cur=null,final=0,rankTxt='',newUnl='',earned=0,shake=0,cp=null,HZ=[],lt=2,mt=2,kt=3,bossB=0,rj=0,rg=0,PW={},rh=Math.random,shopMsg='',shopT=0;
 const PH=250,FT=[[.8,30,'TOP!','#ffe14d'],[.6,20,'GREAT!','#f3d'],[.4,10,'NICE!','#2ff'],[.2,5,'GOOD','#5f8'],[0,0,'','#9ab']];
 let bountyPay=0,introK=[],introB=0,introNew={},introT=0,infoTab=0,KO=null,tokPay=0,flagPay=0,bonusPay=0,rateMax=0,flagMax=0,flagT=null,shopTab=0,conf=null,DJD=.12,djl=0,rate=null,bonus=0,winT=0,nextB=0,flash=0,flashC=0,flashX=0,flashY=0,ghostUsed=false,starsNow=0,missionOK=false,mission=null,cause='',rpOpen=false;
@@ -535,7 +535,7 @@ function gen(){
   return{o,c,ht};
 }
 function reset(){
-  C=cfg();DJD=Math.min(.16,Math.max(.08,45/C.base));djl=0;const l=gen();obs=l.o;coins=l.c;HT=l.ht;st={x:0,t:0,tr:0};fx.length=0;buf=0;jl=1;gr=1;y=GY-S;vy=0;onG=true;gt=0;cd=0;cn=0;gp=0;nm=0;
+  C=cfg();DJD=Math.min(.16,Math.max(.08,45/C.base));djl=0;const l=gen();obs=l.o;coins=l.c;HT=l.ht;st={x:0,t:0,tr:0};fx.length=0;buf=0;jl=1;gr=1;y=GY-S;vy=0;onG=true;pr=0;spn=0;gt=0;cd=0;cn=0;gp=0;nm=0;
   cur=null;KO=null;newUnl='';earned=0;flagT=null;flagPay=0;bonusPay=0;rateMax=0;flagMax=0;rate=null;bonus=0;winT=0;flash=0;cp=null;HZ=[];lt=2.5;mt=3;kt=3;rj=0;rg=0;PW={xb:0,bcn:0,bg:{},sh:0,inv:0};PW.pb0=practice?0:(prog.bp||{})[daily?'D'+todays:'L'+lvl]||0;rh=rng(hash(C.seed+'h'));ghostUsed=false;starsNow=0;missionOK=false;cause='';state='run';
   introK=[];introB=0;introNew={};
   if(!window.NOINTRO){
@@ -784,6 +784,11 @@ function step(dt){
     }
     HZ=HZ.filter(h=>h.k==='f'||h.k==='r'?h.a<h.d+.5||h.wx>st.x-300:h.a<(h.k==='l'?1.45:h.k==='z'?1.8:h.k==='t'?2.05:1.5));if(HZ.some(h=>h.k==='l'&&h.a>=0&&h.a-dt<0))sfx('laser');
   }
+  /* player spin: starts from upright only when you go up (jump, pad, orb). Running off a ledge just leans forward a little.
+     On landing the spin carries on smoothly to upright instead of snapping. */
+  {const TAU=Math.PI*2;if(onG||PW.gl>0)spn=0;else if(vy*gr<0)spn=1;
+   if(spn)pr+=7*dt;else{const tg=!onG&&!(PW.gl>0)?.22:(pr>TAU*.15&&pr<TAU*.85||pr>=TAU*.85?TAU:0);pr+=(tg-pr)*Math.min(1,dt*(onG?18:8));if(onG&&tg===TAU&&TAU-pr<.03)pr=0}
+   pr=pr>=TAU?pr-TAU:pr}
   if(dead&&(PW.sh||PW.inv>0)){if(!(PW.inv>0)){PW.sh=0;PW.inv=1;boom(st.x+S/2,y+S/2,34,true);sfx('ghost');vib(30);txtFx(st.x+S/2,y-14,'SHIELD SAVED YOU!','#7cf')}dead=false}
   const mR=PW.mag>0?150:0;
   for(const c of coins)if(!c.got&&(Math.abs(c.x-(st.x+S/2))<26&&Math.abs(c.y-(y+S/2))<30||mR&&Math.hypot(c.x-(st.x+S/2),c.y-(y+S/2))<mR)){c.got=1;cn++;bossHit(.015);if(PW.x2>0)PW.xb+=100;boom(c.x,c.y,26);txtFx(c.x,c.y-12,PW.x2>0?'+200':'+100',PW.x2>0?'#ffe14d':undefined);sfx('coin');vib(8)}
@@ -1632,7 +1637,7 @@ function draw(){
       }
     }
     if(practice&&cp){const fxs=cp.x+S/2-cx;g.strokeStyle='#5f8';g.lineWidth=3;g.beginPath();g.moveTo(fxs,GY);g.lineTo(fxs,GY-64);g.stroke();P('#5f8',[[fxs,GY-64],[fxs+26,GY-54],[fxs,GY-44]])}
-    if(state!=='dead'){const mb=PW.mini>0&&!(PW.mini<1.2&&Math.floor(now/90)%2),ms=mb?22:S,pcy=mb?(gr===1?y+S-11:y+11):y+S/2,rot=(onG||PW.gl>0?0:(st.t*7)%(Math.PI*2))+(gr<0?Math.PI:0);
+    if(state!=='dead'){const mb=PW.mini>0&&!(PW.mini<1.2&&Math.floor(now/90)%2),ms=mb?22:S,pcy=mb?(gr===1?y+S-11:y+11):y+S/2,rot=pr+(gr<0?Math.PI:0);
       if(PW.dash>0){g.strokeStyle='rgba(80,255,255,.7)';g.lineWidth=3;for(let q=0;q<5;q++){const ly=pcy-14+q*7,ln=30+((q*37+now/10)%30);g.beginPath();g.moveTo(160-ln,ly);g.lineTo(160-6,ly);g.stroke()}}
       if(PW.x2>0){g.save();g.shadowColor='#ffe14d';g.shadowBlur=26;g.globalAlpha=.35+.2*Math.sin(now/90);dot(160+S/2,pcy,ms*.7,'#ffe14d');g.restore()}
       char(160+S/2,pcy,ms,prog.outfit,rot,gt>0?.45:1);
