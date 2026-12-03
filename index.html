@@ -147,7 +147,7 @@ let prog={done:0,outfit:0,animal:0,coins:0,own:['trail:rainbow','burst:confetti'
 try{const sv=JSON.parse(localStorage.getItem('hd-prog'));if(sv&&typeof sv==='object'){Object.assign(prog,sv);if(sv.lefty===undefined)prog.lefty=false}}catch(e){}
 const saveP=()=>{prog.ts=Date.now();try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}try{cloudQ()}catch(e){}};
 /* progress that travels between devices/updates (settings like volume stay per device) */
-const PF=['done','coins','own','stars','eb','animal','outfit','trail','burst','bg','streak','last','tips','mDone','ts','ach','achN','stats'];
+const PF=['bst','done','coins','own','stars','eb','animal','outfit','trail','burst','bg','streak','last','tips','mDone','ts','ach','achN','stats'];
 const progPart=()=>{const o={};for(const k of PF)if(prog[k]!==undefined)o[k]=prog[k];return o};
 function adoptProg(o){
   for(const k of PF)if(o[k]!==undefined)prog[k]=o[k];
@@ -572,7 +572,7 @@ function gen(){
 }
 function reset(){
   C=cfg();DJD=Math.min(.16,Math.max(.08,45/C.base));djl=0;const l=gen();obs=l.o;coins=l.c;HT=l.ht;st={x:0,t:0,tr:0};fx.length=0;buf=0;jl=1;gr=1;y=GY-S;vy=0;onG=true;pr=0;spn=0;gt=0;cd=0;cn=0;gp=0;nm=0;
-  cur=null;KO=null;newUnl='';earned=0;flagT=null;flagPay=0;bonusPay=0;rateMax=0;flagMax=0;rate=null;bonus=0;winT=0;flash=0;cp=null;HZ=[];lt=2.5;mt=3;kt=3;rj=0;rg=0;PW={xb:0,bcn:0,bg:{},sh:0,inv:0};PW.pb0=practice?0:(prog.bp||{})[daily?'D'+todays:'L'+lvl]||0;rh=rng(hash(C.seed+'h'));ghostUsed=false;starsNow=0;missionOK=false;cause='';state='run';
+  cur=null;KO=null;newUnl='';earned=0;flagT=null;flagPay=0;bonusPay=0;rateMax=0;flagMax=0;rate=null;bonus=0;winT=0;flash=0;cp=null;HZ=[];lt=2.5;mt=3;kt=3;rj=0;rg=0;PW={xb:0,bcn:0,bg:{},sh:0,inv:0};PW.pb0=practice?0:(prog.bp||{})[daily?'D'+todays:'L'+lvl]||0;boostStart();rh=rng(hash(C.seed+'h'));ghostUsed=false;starsNow=0;missionOK=false;cause='';state='run';
   introK=[];introB=0;introNew={};
   if(!window.NOINTRO){
     if(C.boss&&!daily){const rush=C.bq.length>1,at=rush?[...new Set(C.bq.flatMap(k=>bossAtks(BSET(k,C.n))))].slice(0,8):bossAtks(C),nb=!prog.tips['boss_'+C.bk]||rush&&!prog.tips['rush_'+C.n],na=at.filter(k=>!prog.tips[k]);
@@ -742,7 +742,7 @@ function step(dt){
   const tfz=HZ.length&&HZ.some(h=>h.k==='t'&&h.a>.6&&h.a<2);
   st.t+=dt;const sp=spAt(st.x)*(tfz?.5:1);st.x+=sp*dt*(PW.dash>0?1.7:1);
   st.tr+=dt;if(st.tr>.025&&fx.length<500&&prog.trail!=='none'){st.tr=0;fx.push({k:0,x:st.x+4,y:y+S/2+(Math.random()-.5)*S*.7,vx:-50,vy:(Math.random()-.5)*50,g:0,life:.4,max:.4,col:trailCol(),sz:3+Math.random()*2},trailX())}
-  if(gt>0){gt-=dt;if(gt<=0){gt=0;cd=CD}}else if(cd>0)cd=Math.max(0,cd-dt);
+  if(gt>0){gt-=dt;if(gt<=0){gt=0;cd=CD*(PW.qg?.5:1)}}else if(cd>0)cd=Math.max(0,cd-dt);
   if(onG)jl=1;if(buf>0)buf-=dt;if(djl>0){djl-=dt;if(buf>0&&!onG)buf=Math.max(buf,djl+.02)}
   if(PW.dash>0)buf=0;
   if(buf>0&&!onG)for(const o of obs){if(o.x>st.x+S+40)break;if(o.t==='orb'&&!o.u&&Math.abs(o.x+18-(st.x+S/2))<36&&Math.abs(o.oy-(y+S/2))<38){o.u=1;vy=-820*gr;buf=0;jl=1;djl=DJD;rj++;boom(o.x+18,o.oy,22,true);sfx('dj');vib(12);break}}
@@ -825,6 +825,8 @@ function step(dt){
   {const TAU=Math.PI*2;if(onG||PW.gl>0)spn=0;else if(vy*gr<0)spn=1;
    if(spn)pr+=7*dt;else{const tg=!onG&&!(PW.gl>0)?.22:(pr>TAU*.15&&pr<TAU*.85||pr>=TAU*.85?TAU:0);pr+=(tg-pr)*Math.min(1,dt*(onG?18:8));if(onG&&tg===TAU&&TAU-pr<.03)pr=0}
    pr=pr>=TAU?pr-TAU:pr}
+  if(dead&&PW.sh&&PW.bsh&&!(PW.inv>0)){PW.bsh=0;bUse('sh')}
+  if(dead&&PW.life>0&&!PW.sh&&!(PW.inv>0)){PW.life=0;bUse('life');PW.inv=1.2;dead=false;boom(st.x+S/2,y+S/2,34,true);sfx('ghost');vib(30);txtFx(st.x+S/2,y-14,'EXTRA LIFE!','#ff5a7a')}
   if(dead&&(PW.sh||PW.inv>0)){if(!(PW.inv>0)){PW.sh=0;PW.inv=1;boom(st.x+S/2,y+S/2,34,true);sfx('ghost');vib(30);txtFx(st.x+S/2,y-14,'SHIELD SAVED YOU!','#7cf')}dead=false}
   const mR=PW.mag>0?150:0;
   for(const c of coins)if(!c.got&&(Math.abs(c.x-(st.x+S/2))<26&&Math.abs(c.y-(y+S/2))<30||mR&&Math.hypot(c.x-(st.x+S/2),c.y-(y+S/2))<mR)){c.got=1;cn++;bossHit(.015);if(PW.x2>0)PW.xb+=100;boom(c.x,c.y,26);txtFx(c.x,c.y-12,PW.x2>0?'+200':'+100',PW.x2>0?'#ffe14d':undefined);sfx('coin');vib(8)}
@@ -856,6 +858,24 @@ const PU_SHORT={pad:'Launches you over spike fields',orb:'Tap in the ring for an
 const PU_LV={pad:15,orb:25,dash:20,mini:30,shield:40,gref:10,glide:18,x2:20,slow:35,mag:40,key:10,refl:'boss',stun:'boss'};
 const PU_INFO={pad:['JUMP PAD','Run over the pink pad to launch high over a field of spikes.'],orb:['JUMP ORB','Tap while touching the yellow ring for an extra jump over pits.'],dash:['DASH ARROW','Jump into the arrow to zoom forward in a straight line.'],mini:['SHRINK POTION','Go tiny for 6 seconds - much easier to dodge spikes and attacks.'],shield:['SHIELD','A bubble that saves you from one hit.'],gref:['GHOST REFILL','Instantly recharges your GHOST.'],glide:['FEATHER','Fall slowly for 3 seconds.'],x2:['DOUBLE POINTS','Tokens and close calls count double for 5 seconds.'],slow:['SLOW-MO','Everything slows down for 2 seconds.'],mag:['MAGNET','Pulls in nearby tokens for 5 seconds.'],key:['BONUS KEY','Grab it to open a secret bonus room after the flag.'],refl:['REFLECTOR','Your next boss laser bounces back and hurts the boss.'],stun:['STUN ORB','The boss stops attacking for 3 seconds.']};
 const PU_C={atk_l:'#ff4d6d',atk_dl:'#ff4d6d',atk_m:'#ff8a2a',atk_z:'#ffe14d',atk_f:'#9ef',atk_r:'#d9b07a',atk_t:'#9cf',pad:'#ff5ad8',orb:'#ffe14d',mini:'#8f6',shield:'#7cf',refl:'#dff',stun:'#c8f',gref:'#b9f',glide:'#fff',x2:'#ffe14d',slow:'#8ef',mag:'#f66',key:'#ffd23a',dash:'#2ff'};
+/* ---------- boosts: power-ups bought in the shop, for normal levels (not practice or the daily) ----------
+   Shield and extra life are only used up when they save you; the others are used up at the start of each run. */
+const BOOST=[
+  {id:'sh',n:'SHIELD START',d:'Start every run with a shield. Only used up when it saves you.',c:30,ic:'shield',col:'#7cf'},
+  {id:'life',n:'EXTRA LIFE',d:'Survive one extra crash. Only used up when it saves you.',c:60,ic:'life',col:'#ff5a7a'},
+  {id:'mag',n:'MAGNET',d:'Pulls coins to you for the first 15 seconds. Used up each run.',c:15,ic:'mag',col:'#f66'},
+  {id:'qg',n:'QUICK GHOST',d:'Your ghost recharges twice as fast all run. Used up each run.',c:25,ic:'gref',col:'#b9f'},
+  {id:'bb',n:'BOSS BUSTER',d:'Bosses take 30% more damage. Only used up on boss levels.',c:40,ic:'stun',col:'#c8f'}];
+const bst=()=>{const b=prog.bst&&typeof prog.bst==='object'?prog.bst:(prog.bst={});b.n=b.n||{};b.on=b.on||{};return b};
+const bOn=id=>{const b=bst();return (b.n[id]||0)>0&&b.on[id]!==false};
+const bUse=id=>{const b=bst();b.n[id]=Math.max(0,(b.n[id]||0)-1);saveP()};
+function boostStart(){PW.bl=[];if(practice||daily)return;
+  if(bOn('sh')){PW.sh=1;PW.bsh=1;PW.bl.push('SHIELD')}
+  if(bOn('life')){PW.life=1;PW.bl.push('EXTRA LIFE')}
+  if(bOn('mag')){PW.mag=15;bUse('mag');PW.bl.push('MAGNET')}
+  if(bOn('qg')){PW.qg=1;bUse('qg');PW.bl.push('QUICK GHOST')}
+  if(bOn('bb')&&C.boss){PW.bb=1;bUse('bb');PW.bl.push('BOSS BUSTER')}}
+function heart(x,y,r,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y+r*.9);g.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.7,y-r*1.1,x,y-r*.35);g.bezierCurveTo(x+r*.7,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.9);g.fill()}
 function takePU(o){
   o.u=1;const k=o.k,cx=o.x+16,cyy=o.oy,T={mini:'TINY!',shield:'SHIELD!',refl:'REFLECTOR!',stun:'BOSS STUNNED!',gref:'GHOST READY!',glide:'FEATHER!',x2:'DOUBLE POINTS!',slow:'SLOW-MO!',mag:'MAGNET!',key:'BONUS KEY!',dash:'DASH!'};
   if(k==='shield')PW.sh=1;else if(k==='refl')PW.refl=1;else if(k==='gref'){cd=0}else if(k==='glide')PW.gl=3;else if(k==='x2')PW.x2=5;else if(k==='slow')PW.slow=2;else if(k==='mag')PW.mag=5;else if(k==='key')PW.key=1;else if(k==='mini')PW.mini=6;else if(k==='dash'){PW.dash=.45;vy=0}
@@ -871,7 +891,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   play:[30,300,240,54],prac:[280,300,240,54],daily:[530,300,240,54],shop:[30,364,240,42],ach:[280,364,240,42],board:[530,364,240,42],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[520,22,260,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[286,22,110,34],tabD:[404,22,110,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[300,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
-  tabS:[138,18,100,36],tabC:[244,18,150,36],tabW:[400,18,110,36],tabX:[516,18,104,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
+  tabS:[116,18,84,36],tabC:[204,18,128,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
   test:[UW-120,108,104,26],svc:[UW-260,396,240,36],bkp:[UW-404,14,156,30],inst:[UW-530,14,118,30],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[20,14,190,36],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
 const jumpRect=()=>prog.lefty?[W-174-IR,H-58-IB,160,44]:[14+IL,H-58-IB,160,44];
@@ -906,8 +926,9 @@ const inR=(r,px,py)=>px>=r[0]&&px<=r[0]+r[2]&&py>=r[1]&&py<=r[1]+r[3];
 /* owned items first (in price order), then everything still for sale (in price order) */
 const ownedIt=(cat,it)=>cat==='animal'?aniOwned(ANI.indexOf(it)):cat==='bg'?worldOpen(it):(it.c===0||prog.own.includes(cat+':'+it.id));
 const byC=(L,cat)=>L.map((x,i)=>[x,i,ownedIt(typeof cat==='function'?cat(x):cat,x)?0:1]).sort((p,q)=>(p[2]-q[2])||((p[0].c||0)-(q[0].c||0))||((p[0].u||0)-(q[0].u||0))||p[1]-q[1]).map(p=>p[0]);
+const boostR=i=>[20,66+i*62,760,56];
 function shopRows(){
-  const rows=[];
+  const rows=[];if(shopTab===4)return rows;
   if(shopTab===3){
     byC(TRAILS.filter(t=>t.x),'trail').forEach((t,i)=>rows.push({it:t,cat:'trail',r:[20,104+i*28,370,25]}));
     byC(BURSTS.filter(t=>t.x),'burst').forEach((t,i)=>rows.push({it:t,cat:'burst',r:[410,104+i*28,370,25]}));
@@ -962,6 +983,11 @@ function act(px,py){
     if(inR(B.tabC,px,py)){shopTab=1;sfx('click');return}
     if(inR(B.tabW,px,py)){shopTab=2;sfx('click');return}
     if(inR(B.tabX,px,py)){shopTab=3;sfx('click');return}
+    if(inR(B.tabP,px,py)){shopTab=4;sfx('click');return}
+    if(shopTab===4){BOOST.forEach((bo,i)=>{const r=boostR(i),b=bst();
+      if(inR([r[0]+r[2]-222,r[1]+11,86,34],px,py)&&(b.n[bo.id]||0)>0){b.on[bo.id]=b.on[bo.id]===false;saveP();sfx('click')}
+      else if(inR([r[0]+r[2]-128,r[1]+11,120,34],px,py)){if(prog.coins>=bo.c){prog.coins-=bo.c;b.n[bo.id]=(b.n[bo.id]||0)+1;b.on[bo.id]=true;saveP();sfx('buy');vib(12);shopMsg='Bought '+bo.n+'!  You have '+b.n[bo.id];shopT=performance.now()+1600}
+        else{shopMsg='Need '+(bo.c-prog.coins)+' more coins';shopT=performance.now()+1600}}});return}
     for(const rw of shopRows())if(inR(rw.r,px,py)){
       if(offSeason(rw.it)&&!(rw.cat==='bg'?worldOpen(rw.it):prog.own.includes(rw.cat+':'+rw.it.id))){shopMsg='Christmas items return in November';shopT=performance.now()+1800;continue}
       if(rw.cat==='bg'){if(worldOpen(rw.it)){prog.bg=rw.it.id;saveP();sfx('click')}else if(rw.it.c){if(prog.coins>=rw.it.c){conf=rw;sfx('click')}else{shopMsg='Need '+(rw.it.c-prog.coins)+' more coins';shopT=performance.now()+1600}}else{shopMsg='Clear level '+rw.it.u+' to unlock '+rw.it.n;shopT=performance.now()+1800}continue}
@@ -1386,7 +1412,7 @@ function bossDown(early){PW.ko=1;PW.koR=performance.now();PW.kot=st.t;KO=null;HZ
 /* rush boss not beaten in time: it flies off (no bonus) and the next one comes in */
 function bossEsc(){PW.ko=1;PW.esc=st.t;PW.kot=st.t;KO=null;HZ=HZ.filter(h=>h.w0===undefined||h.w0<st.t+.15);sfx('slow')}
 function nextBoss(){const i=(PW.bi||0)+1;applyBoss(i);PW.bi=i;PW.bs=st.x;PW.bst=st.t;PW.dm=0;PW.ko=0;PW.koR=0;PW.esc=0;PW.ac={};PW.yd={};PW.ks=0;KO=null;lt=2;mt=2.6;kt=2.2;shake=.4;sfx('crash');vib(40)}
-function bossHit(d){if(!C.boss||PW.ko||state!=='run')return;PW.dm=(PW.dm||0)+d*(bossN()>1?1.4:1);PW.bf=performance.now();if(bossHpNow()<=0)bossDown(true)}
+function bossHit(d){if(!C.boss||PW.ko||state!=='run')return;PW.dm=(PW.dm||0)+d*(bossN()>1?1.4:1)*(PW.bb?1.3:1);PW.bf=performance.now();if(bossHpNow()<=0)bossDown(true)}
 function drawBoss(){
   let bx=W-95,by=115+Math.sin(performance.now()/400)*8;const now=performance.now(),fl=HZ.some(h=>h.a>.5&&h.a<1.3);
   /* defeat: shake, flash, spin and fall apart in explosions */
@@ -1697,12 +1723,13 @@ function draw(){
     /* HUD */
     if(state==='run'||state==='pause'){txt('SCORE '+score(false),14+IL,26,16,'#fff','left');
     if(PW.try&&!practice&&st.t<1.6){g.globalAlpha=Math.min(1,(1.6-st.t)/.5);txt('TRY '+PW.try,W/2,C.lt?128:100,18,'#cde');g.globalAlpha=1}
+    if(PW.bl&&PW.bl.length&&st.t<2.4){g.globalAlpha=Math.min(1,(2.4-st.t)/.5);txt('BOOSTS: '+PW.bl.join('  •  '),W/2,C.lt?152:124,13,'#5f8');g.globalAlpha=1}
     if(C.lt&&st.t<2.6){g.globalAlpha=Math.min(1,(2.6-st.t)/.6);txt(LTN[C.lt]+' LEVEL',W/2,96,26,'#ffe14d');g.globalAlpha=1}
     txt((practice?'PRACTICE':daily?'DAILY':(prog.test?'TEST ':'')+'LV '+lvl)+'  '+Math.min(100,Math.floor(st.x/C.len*100))+'%',W/2,26,16,'#fff');
     txt('SPEED '+Math.round(spAt(st.x)/spd(1).base*100)+'%',W-14-IR,26,14,'#fd5','right');
     txt('COINS '+cn,14+IL,58,13,'#ffe14d','left');
     {let cx3=24+IL;const chip=(k,t,v)=>{puIcon(k,cx3,80,now,.62,1);if(t)txt(t,cx3+14,85,11,PU_C[k],'left');cx3+=t?52:30;if(v!==undefined){g.fillStyle='#223';g.fillRect(cx3-52+2,92,40,3);g.fillStyle=PU_C[k];g.fillRect(cx3-52+2,92,40*Math.min(1,v),3)}};
-      if(PW.sh)chip('shield','');if(PW.refl)chip('refl','');if(PW.key)chip('key',PW.bon?PW.bcn+'/'+C.bc.length:'');if(PW.mini>0)chip('mini',PW.mini.toFixed(1),PW.mini/6);
+      if(PW.life){heart(cx3,82,8,'#ff5a7a');cx3+=30}if(PW.qg){txt('QG',cx3,86,10,'#b9f');cx3+=30}if(PW.bb){txt('BB',cx3,86,10,'#c8f');cx3+=30}if(PW.sh)chip('shield','');if(PW.refl)chip('refl','');if(PW.key)chip('key',PW.bon?PW.bcn+'/'+C.bc.length:'');if(PW.mini>0)chip('mini',PW.mini.toFixed(1),PW.mini/6);
       if(PW.x2>0)chip('x2',PW.x2.toFixed(1),PW.x2/5);if(PW.mag>0)chip('mag',PW.mag.toFixed(1),PW.mag/5);if(PW.gl>0)chip('glide',PW.gl.toFixed(1),PW.gl/3);if(PW.slow>0)chip('slow',PW.slow.toFixed(1),PW.slow/2);if(PW.stun>0)chip('stun',PW.stun.toFixed(1),PW.stun/3)}}
     /* progress bar only while playing: the crash and results screens show the % themselves and put buttons up here */
     if(state==='run'||state==='pause'){g.fillStyle='#223';g.fillRect(14+IL,36,W-28-IL-IR,5);g.fillStyle=C.boss?'#ff4d6d':'#2ff';g.fillRect(14+IL,36,(W-28-IL-IR)*Math.min(1,st.x/C.len),5);
@@ -1774,10 +1801,17 @@ function draw(){
       txt('tap anywhere to close',UW/2,332,11,'#789')}
   }else if(state==='shop'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
-    txt('SHOP',24,44,32,'#f3d','left');txt('COINS '+prog.coins,UW-24,44,20,'#ffe14d','right');
-    btnR(B.tabS,'STYLE',shopTab===0?'#f3d':'#567',15);btnR(B.tabC,'CHARACTERS',shopTab===1?'#f3d':'#567',15);btnR(B.tabW,'WORLDS',shopTab===2?'#f3d':'#567',15);btnR(B.tabX,'SEASONAL',shopTab===3?'#ff4d4d':'#2a8a4a',14);
+    txt('SHOP',20,44,30,'#f3d','left');txt('COINS '+prog.coins,UW-14,44,prog.coins>=1e5?14:16,'#ffe14d','right');
+    btnR(B.tabS,'STYLE',shopTab===0?'#f3d':'#567',14);btnR(B.tabC,'CHARACTERS',shopTab===1?'#f3d':'#567',14);btnR(B.tabW,'WORLDS',shopTab===2?'#f3d':'#567',14);btnR(B.tabX,'SEASONAL',shopTab===3?'#ff4d4d':'#2a8a4a',14);btnR(B.tabP,'POWER-UPS',shopTab===4?'#5f8':'#567',14);
     if(shopTab===3){txt('CHRISTMAS TRAILS',20,92,13,'#5f8','left');txt('CHRISTMAS EXPLOSIONS',410,92,13,'#ff6a6a','left');txt('CHRISTMAS CHARACTERS & WORLDS',20,234,13,'#ffe14d','left')}
     if(shopTab===0){txt('TRAILS',20,92,13,'#7df','left');txt('EXPLOSIONS',410,92,13,'#7df','left')}
+    if(shopTab===4)BOOST.forEach((bo,i)=>{const r=boostR(i),b=bst(),n=b.n[bo.id]||0,on=n>0&&b.on[bo.id]!==false;
+      g.fillStyle=on?'rgba(95,255,136,.07)':'rgba(255,255,255,.035)';g.fillRect(r[0],r[1],r[2],r[3]);g.strokeStyle=on?'#5f8':'#456';g.lineWidth=2;g.strokeRect(r[0],r[1],r[2],r[3]);
+      if(bo.ic==='life')heart(r[0]+32,r[1]+28,11,bo.col);else puIcon(bo.ic,r[0]+32,r[1]+28,performance.now(),.95,1);
+      txt(bo.n,r[0]+62,r[1]+23,15,bo.col,'left');txt(bo.d,r[0]+62,r[1]+43,10.5,'#9ab','left');
+      txt('x'+n,r[0]+r[2]-240,r[1]+33,16,n?'#fff':'#567','right');
+      if(n){const tr=[r[0]+r[2]-222,r[1]+11,86,34];if(on){g.fillStyle='rgba(95,255,136,.18)';g.fillRect(tr[0],tr[1],tr[2],tr[3])}btnR(tr,on?'ON':'OFF',on?'#5f8':'#789',14)}
+      btnR([r[0]+r[2]-128,r[1]+11,120,34],'BUY  '+bo.c,prog.coins>=bo.c?'#ffe14d':'#a77',14)});
     for(const rw of shopRows()){
       if(rw.card===2){const w=rw.it,r=rw.r,open=worldOpen(w),eq=(prog.bg||'')===w.id,pv=w.bg?w:themeOf0(lvl);
         g.save();g.beginPath();g.rect(r[0],r[1],r[2],66);g.clip();g.translate(r[0],r[1]);g.scale(r[2]/W,66/GY);
@@ -1803,7 +1837,7 @@ function draw(){
       txt(eq?'EQUIPPED':own?'OWNED':offSeason(rw.it)?'NOV – JAN':rw.it.c+' coins',rw.r[0]+rw.r[2]-10,rw.r[1]+18,12,eq?'#5f8':own?'#7df':(prog.coins>=rw.it.c?'#ffe14d':'#a77'),'right');
     }
     if(shopMsg&&performance.now()<shopT)txt(shopMsg,UW/2+60,420,16,'#ffe14d');
-    else txt(shopTab===2?'Auto uses each level\'s own world. Clear levels to unlock more.':shopTab===3?(seasonOn()?'CHRISTMAS SEASON: on sale until the end of January':'Out of season: Christmas items return in November. Owned items stay yours.'):'Tap to equip, or to buy (you confirm first).',UW/2+60,420,11,shopTab===3?'#ff8a8a':'#789');
+    else txt(shopTab===2?'Auto uses each level\'s own world. Clear levels to unlock more.':shopTab===4?'Boosts work on normal levels, not practice or the daily. Turn one OFF to save it.':shopTab===3?(seasonOn()?'CHRISTMAS SEASON: on sale until the end of January':'Out of season: Christmas items return in November. Owned items stay yours.'):'Tap to equip, or to buy (you confirm first).',UW/2+60,420,11,shopTab===3?'#ff8a8a':'#789');
     btnR(B.back,'BACK','#7df',18);
     if(conf){
       g.fillStyle='rgba(3,5,12,.75)';g.fillRect(-OX,0,W,H);
