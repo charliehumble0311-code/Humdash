@@ -163,16 +163,40 @@ let prog={done:0,outfit:0,animal:0,coins:0,own:['trail:rainbow','burst:confetti'
 /* new players start with GHOST on the left and JUMP on the right; existing saves keep whatever they had */
 try{const sv=JSON.parse(localStorage.getItem('hd-prog'));if(sv&&typeof sv==='object'){Object.assign(prog,sv);if(sv.lefty===undefined)prog.lefty=false}}catch(e){}
 let SIM=false;
-const saveP=()=>{if(SIM)return;prog.ts=Date.now();try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}try{cloudQ()}catch(e){}};
+const saveP=()=>{if(SIM)return;coinNote();prog.ts=Date.now();try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}try{cloudQ()}catch(e){}};
 /* progress that travels between devices/updates (settings like volume stay per device) */
-const PF=['fr','bst','done','coins','own','stars','eb','animal','outfit','trail','burst','bg','streak','last','tips','mDone','ts','ach','achN','stats','chp','ngd','endB','endC'];
+const PF=['fr','bst','done','coins','own','stars','eb','animal','outfit','trail','burst','bg','streak','last','tips','mDone','ts','ach','achN','stats','chp','ngd','endB','endC','cl'];
 const progPart=()=>{const o={};for(const k of PF)if(prog[k]!==undefined)o[k]=prog[k];return o};
 function adoptProg(o){
   for(const k of PF)if(o[k]!==undefined)prog[k]=o[k];
   if(!Array.isArray(prog.own))prog.own=['trail:rainbow','burst:confetti'];prog.stars=prog.stars||{};prog.eb=prog.eb||{};prog.tips=prog.tips||{};
-  keepOld();if(!aniOwned(prog.animal))prog.animal=CHK;if(!outOpen(prog.outfit))prog.outfit=0;
-  if(state==='menu'||state==='settings')lvl=Math.min(NL,prog.done+1);
+  progFix();prog.cn0=prog.cl?prog.coins:undefined;
 }
+function progFix(){keepOld();if(!aniOwned(prog.animal))prog.animal=CHK;if(!outOpen(prog.outfit))prog.outfit=0;
+  if(state==='menu'||state==='settings')lvl=Math.min(NL,prog.done+1)}
+/* one save on two devices: the online copy and this device's are merged field by field, so a device with an older save
+   can never wind the other one back. Levels, stars, items, achievements and stats only ever go up; what you have equipped
+   and your boosts come from whichever device saved last */
+const devId=(()=>{let d='';try{d=localStorage.getItem('hd-dev')||''}catch(e){}if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem('hd-dev',d)}catch(e){}}return d})();
+/* coins: each device keeps its own earned and spent totals (cl), so coins spent on one device and earned on another add up */
+function coinNote(){if(!prog.cl||typeof prog.cn0!=='number')return;const d=(prog.coins||0)-prog.cn0;if(!d)return;const m=prog.cl[devId]||(prog.cl[devId]={e:0,s:0});if(d>0)m.e+=d;else m.s-=d;prog.cn0=prog.coins}
+const clSum=cl=>Object.values(cl).reduce((a,m)=>a+((m&&m.e)||0)-((m&&m.s)||0),0);
+const omax=(a,b)=>{const o=Object.assign({},a&&typeof a==='object'?a:{});if(b&&typeof b==='object')for(const k in b){const x=o[k],y=b[k];
+  o[k]=typeof y==='number'?Math.max(typeof x==='number'?x:-Infinity,y):y&&typeof y==='object'&&!Array.isArray(y)?omax(x,y):x!==undefined?x||y:y}return o};
+function mergeProg(R){coinNote();const L=prog;
+  if((R.ts||0)>(L.ts||0))for(const k of['fr','bst','animal','outfit','trail','burst','bg','ngd'])if(R[k]!==undefined)L[k]=R[k];
+  L.done=Math.max(L.done||0,R.done||0);L.own=[...new Set([].concat(Array.isArray(L.own)?L.own:[],Array.isArray(R.own)?R.own:[]))];
+  for(const k of['stars','eb','tips','ach','achN','chp','stats'])if(R[k]||L[k])L[k]=omax(L[k],R[k]);
+  for(const k of['endB','endC'])if(R[k]||L[k])L[k]=Math.max(L[k]||0,R[k]||0);
+  if((R.mDone||'')>(L.mDone||''))L.mDone=R.mDone;
+  if((R.last||'')>(L.last||'')){L.last=R.last;L.streak=R.streak||0}else if(R.last===L.last)L.streak=Math.max(L.streak||0,R.streak||0);
+  if(R.cl&&typeof R.cl==='object'){
+    if(!L.cl){L.cl=JSON.parse(JSON.stringify(R.cl));const ex=Math.max(0,(L.coins||0)-clSum(L.cl));if(ex){const m=L.cl[devId]||(L.cl[devId]={e:0,s:0});m.e+=ex}}
+    else for(const d in R.cl){const a=L.cl[d]||{e:0,s:0},b=R.cl[d]||{};L.cl[d]={e:Math.max(a.e||0,b.e||0),s:Math.max(a.s||0,b.s||0)}}}
+  /* first sync after this update: start the ledger from the larger of the two balances */
+  else if(!L.cl)L.cl={[devId]:{e:Math.max(L.coins||0,R.coins||0),s:0}};
+  L.coins=Math.max(0,clSum(L.cl));L.cn0=L.coins;L.ts=Math.max(L.ts||0,R.ts||0);
+  if(!Array.isArray(L.own))L.own=['trail:rainbow','burst:confetti'];L.stars=L.stars||{};L.eb=L.eb||{};L.tips=L.tips||{};progFix()}
 const nUnl=d=>UNL.filter(u=>d>=u).length;
 const outOpen=i=>i>=0&&i<OUT.length&&(prog.test||prog.done>=UNL[i]);
 const nextOut=()=>{let b=null;UNL.forEach((u,i)=>{if(u>prog.done&&(b===null||u<UNL[b]))b=i});return b};
@@ -452,10 +476,10 @@ async function cloudInit(){
   if(!dbx||!uid)return;
   try{
     const sn=await dbx.doc('data/users/'+uid+'/hd').get(),x=sn.exists?(sn.data()||{}):null;
-    if(x&&x.p&&(x.ts||0)>(prog.ts||0)){
-      const o=JSON.parse(x.p);if(o&&typeof o.done==='number'){const ld=prog.done;adoptProg(o);if(o.done<ld)prog.done=ld;try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}
-    }
-    cloudOk=true;if(!x||(prog.ts||0)>(x.ts||0))cloudPush();
+    const o=x&&x.p?JSON.parse(x.p):null;
+    if(o&&typeof o.done==='number')mergeProg(o);else if(!prog.cl){prog.cl={[devId]:{e:prog.coins||0,s:0}};prog.cn0=prog.coins||0}
+    try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}
+    cloudOk=true;cloudPush();
   }catch(e){cloudOk=false}
 }
 function cloudQ(){if(!cloudOk)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,2500)}
@@ -463,7 +487,10 @@ async function cloudPush(){
   clearTimeout(cloudT);if(!cloudOk||!dbx||!uid)return;
   if(cloudBusy){cloudT=setTimeout(cloudPush,1500);return}
   cloudBusy=true;
-  try{await dbx.doc('data/users/'+uid+'/hd').set({p:JSON.stringify(progPart()),ts:prog.ts||Date.now()})}catch(e){cloudOk=false}
+  /* read, merge, write: another device may have saved since this one last looked */
+  try{const ref=dbx.doc('data/users/'+uid+'/hd'),sn=await ref.get(),x=sn.exists?(sn.data()||{}):null,o=x&&x.p?JSON.parse(x.p):null;
+    if(o&&typeof o.done==='number'){mergeProg(o);try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}else coinNote();
+    await ref.set({p:JSON.stringify(progPart()),ts:prog.ts||Date.now()})}catch(e){cloudOk=false}
   cloudBusy=false;
 }
 /* save code: works everywhere, copy it and paste it back on any device/browser */
