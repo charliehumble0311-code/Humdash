@@ -258,7 +258,7 @@ function cfg(){
   if(bq.length>1){R.len=Math.round(R.len*(1+.15*(bq.length-1)));R.base*=.9;R.ramp*=.9}
   if(R.lt==='grav'){R.grav=true;R.gz=.6}else if(R.lt==='speed')R.pz=.5;
   /* endless: one very long run (about 10 km) that starts at level-120 speed and keeps speeding up */
-  if(!daily&&lvl>NL){const a=spd(120),z=spd(NL);R.seed='END';R.len=400000;R.wu=40000;R.w0=spd(50).base;R.base=a.base;R.ramp=z.base+z.ramp-a.base;R.lt='';R.pz=Math.min(R.pz,.12)}
+  if(!daily&&lvl>NL){const a=spd(120),z=spd(NL);R.seed='END';R.len=400000;R.wu=40000;R.w0=spd(50).base;R.base=a.base;R.ramp=z.base+z.ramp-a.base;R.lt='';R.pz=Math.min(R.pz,.12);R.bq=[1,2,3,4,5,6,7,8,9];R.eb=40000}
   return R
 }
 C=cfg();
@@ -594,7 +594,7 @@ const SEG=[
   {m:1,arc:1,f:(x,ob,c,cy,sp)=>{ob('s',x+100,S,S);for(const t of[.16,.27,.38,.49])c.push({x:x+120+(sp||500)*(t-.325),y:cy(GY-S/2-(780*t-1200*t*t))});return 160}}
 ];
 function gen(){
-  const r=rng(hash(C.seed)),r2=rng(hash(C.seed+'pw')),o=[],c=[],ht=[],d=C.d,seen={};let lb=-1e9,segN=0,lastPat=0,pU={},pcn={},ptot=0,keyOK=!C.boss&&C.n>=10&&!daily&&r2()<.35,x=4*D,lg=0,flip=false,zEnd=0,lz=0,firstPortal=true,fast=null,pEnd=0,lp=0,firstSp=true;C.sz=[];
+  const r=rng(hash(C.seed)),r2=rng(hash(C.seed+'pw')),o=[],c=[],ht=[],d=C.d,seen={};let lb=-1e9,segN=0,lastPat=0,pU={},pcn={},ptot=0,keyOK=!C.boss&&!C.eb&&C.n>=10&&!daily&&r2()<.35,x=4*D,lg=0,flip=false,zEnd=0,lz=0,firstPortal=true,fast=null,pEnd=0,lp=0,firstSp=true;C.sz=[];
   const cy=v=>flip?GY+CEIL-v:v,ob=(t,xx,w,h)=>{const q={t,x:xx,w,h,c:flip?1:0};o.push(q);if(t==='s'&&h>=100)lb=xx+w;return q};
   /* tutorial intros */
   if(!daily&&C.n<=3){
@@ -800,7 +800,7 @@ function finish(win){
     eb.f=Math.max(eb.f,flagT?flagT.c:0);eb.r=Math.max(eb.r,rate.b);
     if(PW.bcn){bonusPay=Math.max(0,PW.bcn-(eb.k||0))*3;eb.k=Math.max(eb.k||0,PW.bcn);earned+=bonusPay}
     /* boss bounty: 10 coins for each boss you defeat (the last one always falls when you finish); pays again only for a new best */
-    bountyPay=0;if(C.boss&&!daily){const kd=Math.min(bossN(),(PW.kos||0)+(PW.ko&&PW.bi===bossN()-1||bossN()===1&&PW.ko?0:1));PW.kd=kd;bountyPay=Math.max(0,kd-(eb.bb||0))*10;eb.bb=Math.max(eb.bb||0,kd);earned+=bountyPay}
+    bountyPay=0;if(C.boss&&!daily&&!endless){const kd=Math.min(bossN(),(PW.kos||0)+(PW.ko&&PW.bi===bossN()-1||bossN()===1&&PW.ko?0:1));PW.kd=kd;bountyPay=Math.max(0,kd-(eb.bb||0))*10;eb.bb=Math.max(eb.bb||0,kd);earned+=bountyPay}
     if(daily){if(!eb.c){earned+=10;eb.c=1}}
     else if(lvl>prog.done){earned+=5+Math.floor(lvl/2);eb.c=1}
     if(daily){
@@ -1002,10 +1002,10 @@ function step(dt){
   for(const c of coins)if(!c.got&&(Math.abs(c.x-(st.x+S/2))<26&&Math.abs(c.y-(y+S/2))<30||mR&&Math.hypot(c.x-(st.x+S/2),c.y-(y+S/2))<mR)){c.got=1;cn++;bossHit(.015);if(PW.x2>0)PW.xb+=100;boom(c.x,c.y,26);txtFx(c.x,c.y-12,PW.x2>0?'+200':'+100',PW.x2>0?'#ffe14d':undefined);sfx('coin');vib(8)}
   if(PW.bon)for(const c of C.bc)if(!c.got&&Math.abs(c.x-(st.x+S/2))<(PW.mag>0?120:30)&&Math.abs(c.y-(y+S/2))<(PW.mag>0?120:34)){c.got=1;PW.bcn++;boom(c.x,c.y,26,true);txtFx(c.x,c.y-12,'BONUS +100','#ffd23a');sfx('coin');vib(8)}
   for(const o of HT)if(!o.seen&&st.x>o.x+o.w+10){o.seen=1;if(!SIM&&!prog.tips[o.hint.k]){prog.tips[o.hint.k]=1;saveP()}}
-  if(C.boss&&bossN()>1&&!dead){const bi=PW.bi||0;if(!PW.ko&&bi<bossN()-1&&st.x>=phEnd())bossEsc();else if(PW.ko&&bi<bossN()-1&&st.t-PW.kot>(PW.esc?1.6:3))nextBoss()}
+  if(C.boss&&bossN()>1&&!dead){const bi=PW.bi||0;if(!PW.ko&&bi<bossN()-1&&st.x>=phEnd())bossEsc();else if(PW.ko&&bi<bossN()-1&&(C.eb&&!PW.esc?st.x>=phEnd():st.t-PW.kot>(PW.esc?1.6:3)))nextBoss()}
   if(PW.pb0>0&&!PW.nbS&&!dead&&st.x/C.len*100>PW.pb0){PW.nbS=1;txtFx(st.x+S/2,y-30,'NEW BEST!','#5f8')}
   if(!dead){autoCp();ghRec()}
-  if(!dead&&endless){const k=Math.floor(st.x/40000);if(k>(PW.em||0)){PW.em=k;PW.emc=(PW.emc||0)+20;sfx('coin');txtFx(st.x+S/2,y-20,(k*1000)+'m!  +20','#ffe14d')}}
+  if(!dead&&endless){const k=Math.floor(st.x/40000);if(k>(PW.em||0)){PW.em=k;PW.emc=(PW.emc||0)+20;sfx('coin');txtFx(st.x+S/2,y-20,(k*1000)+'m!  +20','#ffe14d');if(C.eb&&!C.boss){C.boss=true;PW.bi=-1;nextBoss();txtFx(st.x+S/2,y-44,'BOSS INCOMING!','#ff4d6d')}}}
   if(dead){logRun(false);if(practice)respawn();else if(cp&&cpLv()&&PW.cpl>0)cpBack();else finish(false)}else if(PW.bon){if(st.x>=C.len+1500){st.t=PW.ft;logRun(true);finish(true)}}else if(st.x>=C.len){
     const hc=gr===1?GY-(y+S/2):(y+S/2)-CEIL,f=Math.max(0,hc)/PH,i=FT.findIndex(t=>f>=t[0]);flagT={i,c:FT[i][1],w:FT[i][2],col:FT[i][3],y:y+S/2};
     const eb=(prog.eb||{})[daily?'D'+todays:'L'+lvl]||{f:0,r:0},paid=practice||prog.test?flagT.c:Math.max(0,flagT.c-eb.f);
@@ -2036,7 +2036,7 @@ function bossArt(k,fl,now){
 }
 const KO_T=2.9;
 /* the boss loses health with distance and from your play; knock it out before the flag and its attacks stop */
-const bossN=()=>C.bq&&C.bq.length||1,phEnd=()=>C.len*((PW.bi||0)+1)/bossN();
+const bossN=()=>C.bq&&C.bq.length||1,phEnd=()=>C.eb?C.eb*((PW.bi||0)+2):C.len*((PW.bi||0)+1)/bossN();
 const bossHpNow=()=>{const s0=PW.bs||0,pp=Math.min(1,Math.max(0,(st.x-s0)/Math.max(1,phEnd()-s0)));return Math.max(0,1-(bossN()>1?.7:.55)*pp-(PW.dm||0))};
 /* switch the live attacks to boss i of the rush (also used by the test bots after loading a saved state) */
 function applyBoss(i){const q=BSET(C.bq[i],C.n);C.bk=C.bq[i];C.lasers=q.lasers;C.meteors=q.meteors;C.dbl=q.dbl;C.sk=q.sk}
