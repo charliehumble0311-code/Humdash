@@ -126,14 +126,16 @@ revoke update, delete on public.profiles from anon, authenticated;
 -- feedback doc, save-code link and every device login tied to that player. Progress stored on the device is untouched.
 create or replace function public.delete_my_account() returns void
 language plpgsql volatile security definer set search_path = public as $$
-declare p uuid := public.my_player();
+declare p uuid := public.my_player(); ids uuid[];
 begin
   if auth.uid() is null then raise exception 'sign in first'; end if;
+  select coalesce(array_agg(auth_uid), '{}') into ids from public.devices where player_id = p;
+  ids := ids || auth.uid() || p;
   delete from public.docs where owner = p;
   delete from public.profiles where id = p;
   delete from public.link_keys where player_id = p;
-  delete from auth.users where id in (select auth_uid from public.devices where player_id = p) or id = auth.uid() or id = p;
-  delete from public.devices where player_id = p or auth_uid = auth.uid();
+  delete from public.devices where player_id = p or auth_uid = any(ids);
+  delete from auth.users where id = any(ids);
 end $$;
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;

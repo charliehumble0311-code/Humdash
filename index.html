@@ -360,7 +360,7 @@ let insSync=false;try{insSync=localStorage.getItem('hd-synced')==='1'}catch(e){}
 if(SB_CFG.url&&standalone)setTimeout(()=>{if(!prog.instR||insSync){try{localStorage.removeItem('hd-synced')}catch(e){}if(!prog.instR){prog.instR=1;prog.coins+=100;saveP()}insMode='thanks';insMsgT=performance.now()+(insSync?6500:5000)}},1500);
 let sbName=null,sbLink=null,sbDel=null,myName='',linkKey='';
 async function sbInit(){
-  const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null;
+  const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null,dead=false,busy=0;
   try{ses=JSON.parse(localStorage.getItem('hd-sb'))}catch(e){}
   /* new 'sb_publishable_' keys are not JWTs, so they only go in the apikey header */
   const H=t=>Object.assign({apikey:K,'Content-Type':'application/json'},t||/^eyJ/.test(K)?{Authorization:'Bearer '+(t||K)}:{});
@@ -368,7 +368,8 @@ async function sbInit(){
     const j=await r.json();ses={a:j.access_token,r:j.refresh_token,id:j.user.id,exp:Date.now()+(j.expires_in||3600)*1000-60000};try{localStorage.setItem('hd-sb',JSON.stringify(ses))}catch(e){}};
   /* anonymous sign-in: every device gets its own private player id, no email needed */
   const tok=async()=>{if(!ses||!ses.r)await auth('signup',{});else if(Date.now()>ses.exp){try{await auth('token?grant_type=refresh_token',{refresh_token:ses.r})}catch(e){ses=null;await auth('signup',{})}}return ses.a};
-  const rest=async(m,q,body,ex)=>{const t=await tok(),r=await fetch(U+'/rest/v1/'+q,{method:m,headers:Object.assign(H(t),ex||{}),body:body?JSON.stringify(body):undefined});if(!r.ok){const er=new Error('db '+r.status);er.status=r.status;throw er}const tx=await r.text();return tx?JSON.parse(tx):null};
+  const rest=async(m,q,body,ex,force)=>{if(dead&&!force){const er=new Error('deleted');er.status=410;throw er}busy++;try{return await rest0(m,q,body,ex)}finally{busy--}};
+  const rest0=async(m,q,body,ex)=>{const t=await tok(),r=await fetch(U+'/rest/v1/'+q,{method:m,headers:Object.assign(H(t),ex||{}),body:body?JSON.stringify(body):undefined});if(!r.ok){const er=new Error('db '+r.status);er.status=r.status;throw er}const tx=await r.text();return tx?JSON.parse(tx):null};
   const up={Prefer:'resolution=merge-duplicates,return=minimal'};
   await tok();
   /* the player id can differ from this device's login id once the device is linked through a save code */
@@ -386,7 +387,9 @@ async function sbInit(){
   const link=async k=>rest('POST','rpc/link_device',{k});
   const find=async n=>rest('GET','profiles?select=id,name&name=ilike.'+encodeURIComponent(n.replace(/[*%\\(),]/g,''))+'&limit=1');
   /* deletes everything online for this player (needs delete_my_account() from supabase.sql) */
-  const del=async()=>{await rest('POST','rpc/delete_my_account',{});ses=null};
+  /* online activity stops first and in-flight saves finish, so nothing is written back after the delete */
+  const del=async()=>{dead=true;for(let i=0;i<50&&busy>0;i++)await new Promise(r=>setTimeout(r,100));
+    try{await rest('POST','rpc/delete_my_account',{},null,true)}catch(e){dead=false;throw e}ses=null};
   return{db,us,setName,link,find,del};
 }
 /* first sign-in: the player picks a permanent leaderboard name */
@@ -1063,7 +1066,7 @@ const testOK=()=>prog.test||prog.done>=50;
 /* Delete account: removes the player's name, leaderboard entries, friends link and online save. Progress on this device stays. */
 async function delAccount(){if(!sbDel)return;
   if(!confirm('Delete your HumDash account?\n\nThis permanently removes your player name, leaderboard scores and online save. Your progress on this device is kept.'))return;
-  try{await sbDel();try{localStorage.removeItem('hd-sb')}catch(e){}myName='';linkKey='';sbDel=null;sbName=null;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
+  try{await sbDel();try{localStorage.removeItem('hd-sb')}catch(e){}myName='';linkKey='';sbDel=null;sbName=null;sbLink=null;sbFind=null;dbx=null;usr=null;uid=null;cloudOk=false;lbOk=false;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
   catch(e){toast(e&&e.status===404?'Account deletion is not set up on the server yet':'Could not delete — check your connection and try again')}}
 function setHit(px,py){
   if(inR(B.sbk,px,py)){state='menu';return}
