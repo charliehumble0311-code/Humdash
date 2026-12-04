@@ -1,0 +1,8 @@
+{
+  "appId": "com.humdash.game",
+  "appName": "HumDash",
+  "webDir": "www",
+  "backgroundColor": "#070b14",
+  "android": { "backgroundColor": "#070b14" },
+  "ios": { "backgroundColor": "#070b14", "contentInset": "never" }
+}

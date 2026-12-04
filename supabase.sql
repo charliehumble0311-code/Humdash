@@ -120,3 +120,20 @@ revoke update, delete on public.profiles from anon, authenticated;
 --   latest level reports:  select owner, data->'r' as reports, updated_at from docs where path like 'fb/%' order by updated_at desc limit 50;
 --   number of players:     select count(*) from profiles;
 --   devices per player:    select player_id, count(*) from devices group by 1 order by 2 desc;
+
+-- ---------- account deletion (required by Apple for apps that create accounts) ----------
+-- Called from the game's SETTINGS > DELETE ACCOUNT. Removes the player's name, leaderboard entry, online save,
+-- feedback doc, save-code link and every device login tied to that player. Progress stored on the device is untouched.
+create or replace function public.delete_my_account() returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare p uuid := public.my_player();
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  delete from public.docs where owner = p;
+  delete from public.profiles where id = p;
+  delete from public.link_keys where player_id = p;
+  delete from auth.users where id in (select auth_uid from public.devices where player_id = p) or id = auth.uid() or id = p;
+  delete from public.devices where player_id = p or auth_uid = auth.uid();
+end $$;
+revoke all on function public.delete_my_account() from public;
+grant execute on function public.delete_my_account() to authenticated;

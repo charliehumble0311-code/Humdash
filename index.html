@@ -336,7 +336,7 @@ const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0,isIOS=/iP(hon
   standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();insEvt=e});
 addEventListener('appinstalled',()=>{insEvt=null});
-if(SB_CFG.url&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(SB_CFG.url&&!window.Capacitor&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* updates: an installed app resumed from the background keeps the old page in memory. When it comes back to the
    front, check whether a newer version is online and reload into it (straight away on menus, otherwise after the run). */
 let verNow='',verNew=false;
@@ -358,7 +358,7 @@ function insGo(){if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 let insSync=false;try{insSync=localStorage.getItem('hd-synced')==='1'}catch(e){}
 if(SB_CFG.url&&standalone)setTimeout(()=>{if(!prog.instR||insSync){try{localStorage.removeItem('hd-synced')}catch(e){}if(!prog.instR){prog.instR=1;prog.coins+=100;saveP()}insMode='thanks';insMsgT=performance.now()+(insSync?6500:5000)}},1500);
-let sbName=null,sbLink=null,myName='',linkKey='';
+let sbName=null,sbLink=null,sbDel=null,myName='',linkKey='';
 async function sbInit(){
   const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null;
   try{ses=JSON.parse(localStorage.getItem('hd-sb'))}catch(e){}
@@ -385,7 +385,9 @@ async function sbInit(){
   try{linkKey=await rest('POST','rpc/link_key',{})||''}catch(e){}
   const link=async k=>rest('POST','rpc/link_device',{k});
   const find=async n=>rest('GET','profiles?select=id,name&name=ilike.'+encodeURIComponent(n.replace(/[*%\\(),]/g,''))+'&limit=1');
-  return{db,us,setName,link,find};
+  /* deletes everything online for this player (needs delete_my_account() from supabase.sql) */
+  const del=async()=>{await rest('POST','rpc/delete_my_account',{});ses=null};
+  return{db,us,setName,link,find,del};
 }
 /* first sign-in: the player picks a permanent leaderboard name */
 let nmOpen=false;
@@ -410,7 +412,7 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
   try{
     /* on claude.ai the page's own storage is used; anywhere else, Supabase if configured */
     if(window.claude&&claude.use){usr=await claude.use('user');dbx=await claude.use('db')}
-    else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;sbFind=sb.find;
+    else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;sbFind=sb.find;sbDel=sb.del;
       if(syncIn&&syncIn.lk&&syncIn.lk!==linkKey){try{await sbLink(syncIn.lk);location.reload();return}catch(e){}}
       if(!myName)openName()}
     if(!dbx)return;
@@ -1039,7 +1041,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[620,22,160,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[222,22,92,34],tabD:[318,22,84,34],tabA:[406,22,104,34],tabE:[514,22,100,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[190,86,200,44],prst:[410,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabC:[116,18,128,36],tabS:[248,18,84,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],cGo:[UW/2-100,H-74,200,50],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 const ghostRect=()=>prog.lefty?[14+IL,H-58-IB,W*.3-24-IL,44]:[W*.7+10,H-58-IB,W*.3-24-IR,44];
 const jumpRect=()=>prog.lefty?[W-174-IR,H-58-IB,160,44]:[14+IL,H-58-IB,160,44];
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -1058,9 +1060,17 @@ const SY={snd:80,mus:114,sfx:148,hand:198,hap:232,shk:266,fl:300,qr:334,test:368
 function swapRow(y){rowLabel(y,'Jump / Ghost');btnR(tglR(y),prog.lefty?'GHOST ◀ ▶ JUMP':'JUMP ◀ ▶ GHOST','#7df',13);txt('tap to swap',640,y+22,11,'#789','left')}
 function swapBtns(){prog.lefty=!prog.lefty;saveP();sfx('click')}
 const testOK=()=>prog.test||prog.done>=50;
+/* Delete account: removes the player's name, leaderboard entries, friends link and online save. Progress on this device stays. */
+async function delAccount(){if(!sbDel)return;
+  if(!confirm('Delete your HumDash account?\n\nThis permanently removes your player name, leaderboard scores and online save. Your progress on this device is kept.'))return;
+  try{await sbDel();try{localStorage.removeItem('hd-sb')}catch(e){}myName='';linkKey='';sbDel=null;sbName=null;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
+  catch(e){toast(e&&e.status===404?'Account deletion is not set up on the server yet':'Could not delete — check your connection and try again')}}
 function setHit(px,py){
   if(inR(B.sbk,px,py)){state='menu';return}
   if(inR(B.svc,px,py)){openSave();sfx('click');return}
+  if(adsOn()&&inR(B.noAd,px,py)){if(!prog.noAds)iapBuy();return}
+  if(adsOn()&&inR(B.rstP,px,py)){iapRestore();return}
+  if(sbDel&&inR(B.delA,px,py)){delAccount();return}
   if(inR(tglR(SY.snd),px,py))toggleMute();
   else if(volHit(SY.mus,'musV',px,py)||volHit(SY.sfx,'sfxV',px,py)){}
   else if(inR(tglR(SY.hand),px,py))swapBtns();
@@ -1162,8 +1172,10 @@ function act(px,py){
   const qc=state==='dead'||state==='win';
   if(!k&&inR(qc?B.cMenu:B.menuBtn,px,py)){state='menu';if(!prog.test)lvl=Math.min(lvl,prog.done+1);return}
   if(!k&&!practice&&inR(qc?B.cRep:B.rep,px,py)){openReport();return}
+  if(!k&&qc&&adOffer()&&inR(B.adGo,px,py)){adTake();return}
   if(!k&&state==='win'&&!practice&&!prog.test&&inR(B.shr,px,py)){shareRun();sfx('click');return}
   if(state==='win'&&!daily&&!practice)lvl=Math.min(NL,lvl+1,prog.test?NL:prog.done+1);
+  if(adBusy)return;const d0=daily,p0=practice;if(adGate(()=>startRun(d0,p0)))return;
   startRun(daily,practice);
 }
 addEventListener('keydown',e=>{
@@ -1373,6 +1385,48 @@ function achOpen(){state='ach';if(achTab<4&&achReady(achTab))return;for(let i=0;
 /* menu: jump to the next cleared level that is still missing stars (wraps round) */
 const starMiss=()=>{let n=0;for(let L=1;L<=Math.min(prog.done,NL);L++)if((prog.stars[L]||0)<3)n++;return n};
 function nextStar(){const N=prog.done;for(let k=1;k<=N;k++){const L=(lvl-1+k)%N+1;const n=prog.stars[L]||0;if(n<3){lvl=L;sfx('click');toast('Level '+L+' has '+n+' of 3 stars — tap PLAY to get the rest!');return}}toast('Every cleared level has 3 stars!')}
+/* ---------- app store builds: rewarded ads, a rare between-runs ad and a one-off REMOVE ADS purchase ----------
+   Only inside the iPhone / Android app (Capacitor). The website never loads or shows ads.
+   Before release: put your own AdMob ids in ADCFG and set test:false (these are Google's public test ids). */
+const ADCFG={test:true,noAds:'humdash_remove_ads',
+  android:{rew:'ca-app-pub-3940256099942544/5224354917',int:'ca-app-pub-3940256099942544/1033173712'},
+  ios:{rew:'ca-app-pub-3940256099942544/1712485313',int:'ca-app-pub-3940256099942544/4411468910'}};
+const APP=(()=>{try{return!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}})(),
+  PLAT=APP?Capacitor.getPlatform():'web',adsOn=()=>APP||!!window.HD_ADS_MOCK;
+let adReady=false,adBusy=false,adLast=performance.now(),adRuns=0,iapPrice='';
+async function adInit(){if(!APP)return;try{const A=Capacitor.Plugins.AdMob;
+    try{const ci=await A.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await A.showConsentForm()}catch(e){}
+    if(PLAT==='ios')try{const t=await A.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}
+    await A.initialize({initializeForTesting:ADCFG.test});adReady=true}catch(e){console.error(e)}
+  try{if(!window.CdvPurchase)return;const{store,ProductType,Platform}=CdvPurchase,pf=PLAT==='ios'?Platform.APPLE_APPSTORE:Platform.GOOGLE_PLAY;
+    store.register([{id:ADCFG.noAds,type:ProductType.NON_CONSUMABLE,platform:pf}]);
+    store.when().approved(t=>t.verify()).verified(r=>r.finish()).productUpdated(p=>{if(p.id!==ADCFG.noAds)return;iapPrice=p.pricing?p.pricing.price:'';if(p.owned)noAdsOn()});
+    await store.initialize([pf]);if(store.owned(ADCFG.noAds))noAdsOn()}catch(e){console.error(e)}}
+function noAdsOn(){if(!prog.noAds){prog.noAds=1;saveP();toast('Ads removed — thank you for supporting HumDash!')}}
+/* the game's music pauses while an ad plays */
+async function adPlay(f){if(adBusy)return false;adBusy=true;try{if(AC)AC.suspend()}catch(e){}
+  try{return await f()}catch(e){toast('No ad available right now — try again later');return false}finally{adBusy=false;adLast=performance.now();try{if(AC&&!prog.mute)AC.resume()}catch(e){}}}
+function adReward(){return adPlay(async()=>{if(window.HD_ADS_MOCK)return await window.HD_ADS_MOCK.rewarded();if(!adReady)throw 0;const A=Capacitor.Plugins.AdMob;
+  await A.prepareRewardVideoAd({adId:ADCFG[PLAT].rew,isTesting:ADCFG.test});const r=await A.showRewardVideoAd();return!!r})}
+/* between-run ad: never before level 5, never with REMOVE ADS, at most one every 5 minutes and every 4 runs */
+function adGate(go){if(!adsOn()||prog.noAds||prog.done<5||mp||adBusy)return false;adRuns++;
+  if(adRuns<4||performance.now()-adLast<300000)return false;adRuns=0;
+  adPlay(async()=>{if(window.HD_ADS_MOCK)return await window.HD_ADS_MOCK.interstitial();if(!adReady)throw 0;const A=Capacitor.Plugins.AdMob;
+    await A.prepareInterstitial({adId:ADCFG[PLAT].int,isTesting:ADCFG.test});await A.showInterstitial();return true}).then(()=>go());return true}
+function iapBuy(){if(window.HD_ADS_MOCK){window.HD_ADS_MOCK.buy().then(ok=>{if(ok)noAdsOn()});return}
+  try{const p=CdvPurchase.store.get(ADCFG.noAds),o=p&&p.getOffer();if(!o)throw 0;o.order()}catch(e){toast('The store is not available right now')}}
+function iapRestore(){if(window.HD_ADS_MOCK){window.HD_ADS_MOCK.restore().then(ok=>{if(ok)noAdsOn();else toast('No purchases to restore')});return}
+  try{CdvPurchase.store.restorePurchases().then(()=>{if(!prog.noAds)toast('No purchases to restore')})}catch(e){toast('The store is not available right now')}}
+/* rewards: double this level's coins (once per result), or a free SHIELD START (3 a day) */
+const adDay=()=>{const a=prog.adD&&prog.adD.d===todays?prog.adD:(prog.adD={d:todays,s:0});return a};
+function adOffer(){if(!adsOn()||practice||mp||prog.test||PW.adx)return null;
+  if(state==='win'&&earned>0)return{t:'▶ AD: DOUBLE COINS (+'+earned+')',k:'x2'};
+  if(adDay().s<3)return{t:'▶ AD: FREE SHIELD START',k:'sh'};return null}
+function adTake(){const o=adOffer();if(!o)return;PW.adx=1;adReward().then(ok=>{if(!ok){PW.adx=0;return}
+  if(o.k==='x2'){prog.coins+=earned;if(prog.stats)prog.stats.coins=(prog.stats.coins||0)+earned;toast('+'+earned+' coins!');earned*=2}
+  else{const b=bst();b.n.sh=(b.n.sh||0)+1;b.on.sh=true;adDay().s++;toast('Free SHIELD START added — it protects your next run')}
+  saveP();sfx('buy')})}
+function adBtn(){const o=adOffer();if(!o)return;const r=B.adGo;g.fillStyle='rgba(95,255,136,.12)';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,o.t,'#5f8',11)}
 function modesDraw(){const now=performance.now();dim();txt('GAME MODES',30,46,28,'#2ff','left');
   GM.forEach((m,i)=>{const r=B['gm'+i],c=m[1],cx=r[0]+r[2]/2,b=Math.sin(now/300+i)*4;g.fillStyle='rgba(255,255,255,.04)';g.fillRect(r[0],r[1],r[2],r[3]);g.strokeStyle=c;g.lineWidth=2;g.strokeRect(r[0],r[1],r[2],r[3]);
     txt(m[0],cx,r[1]+38,21,c);const gh=(x,yy,a)=>{chNG=true;char(x,yy,34,0,0,.55,a%ANI.length);chNG=false},me=(x,yy)=>char(x,yy,38,prog.outfit,0,1);
@@ -2448,7 +2502,8 @@ function draw(){
     tglRow(SY.qr,'Crash screen',prog.qr!==false,'SHORT','FULL RESULTS');
     if(testOK()){tglRow(SY.test,'Test mode',prog.test,'ON — ALL LEVELS','OFF');
     txt('play any level',640,SY.test+12,11,'#789','left');txt('unranked, no coins',640,SY.test+26,11,'#789','left')}
-    btnR(B.sbk,'BACK','#7df',18);{const r=B.svc;g.fillStyle='rgba(95,255,136,.12)';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,'SAVE / RESTORE','#5f8',15);txt('back up your progress →',r[0]-12,r[1]+25,11,'#9ab','right')}
+    btnR(B.sbk,'BACK','#7df',18);if(adsOn()){btnR(B.noAd,prog.noAds?'ADS REMOVED ✓':'REMOVE ADS'+(iapPrice?' '+iapPrice:''),prog.noAds?'#5f8':'#ffe14d',13);btnR(B.rstP,'RESTORE','#9ab',12)}
+    if(sbDel)btnR(B.delA,'DELETE ACCOUNT','#ff6b81',11);{const r=B.svc;g.fillStyle='rgba(95,255,136,.12)';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,'SAVE / RESTORE','#5f8',15);txt('back up your progress →',r[0]-12,r[1]+25,11,'#9ab','right')}
   }else if(state==='ach'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
     txt('ACHIEVEMENTS',20,42,19,'#ffa24a','left');txt('COINS '+prog.coins,UW-16,42,14,'#ffe14d','right');
@@ -2543,7 +2598,7 @@ function draw(){
     const e=performance.now()-endAt;if(e>150){const pc=Math.min(99,Math.floor(st.x/C.len*100)),nb=pc>PW.pb0&&PW.pb0>0,em=Math.floor(st.x/40);g.fillStyle='rgba(5,8,20,'+Math.min(.55,(e-150)/400)+')';g.fillRect(-OX,0,W,H);
       if(endless){txt(em+'m',UW/2,170,56,'#ff4d6d');txt(endNB?'NEW ENDLESS BEST!':'best '+(prog.endB||0)+'m',UW/2,212,18,endNB?'#5f8':'#cde');txt('next bonus: '+(Math.floor(st.x/40000)+1)*1000+'m  (+20 coins)',UW/2,286,12,'#ffd54a')}else{
       txt(pc+'%',UW/2,170,56,'#ff4d6d');txt(nb?'NEW BEST!':PW.pb0?'best '+PW.pb0+'%':'first run here — now beat it!',UW/2,212,18,nb?'#5f8':'#cde')}
-      txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');if((PW.try||1)>=3&&!practice&&!daily&&!endless&&!prog.test&&prog.done>=3&&!bOn('sh')&&!bOn('life')){const bb=C.boss&&!bOn('bb');txt('TIP: '+(bb?'BOSS BUSTER (40 coins) makes bosses take 30% more damage':'a SHIELD START (30 coins) saves you from one crash'),UW/2,292,12,'#7cf');txt('SHOP → POWER-UPS',UW/2,308,11,'#789')}retryBtn('RETRY ↻');if(e>350){btnR(B.cMenu,'MENU','#7df',18);repLink()}}
+      txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');if((PW.try||1)>=3&&!practice&&!daily&&!endless&&!prog.test&&prog.done>=3&&!bOn('sh')&&!bOn('life')){const bb=C.boss&&!bOn('bb');txt('TIP: '+(bb?'BOSS BUSTER (40 coins) makes bosses take 30% more damage':'a SHIELD START (30 coins) saves you from one crash'),UW/2,292,12,'#7cf');txt('SHOP → POWER-UPS',UW/2,308,11,'#789')}retryBtn('RETRY ↻');if(e>350){btnR(B.cMenu,'MENU','#7df',18);repLink();adBtn()}}
   }else if((state==='dead'||state==='win')&&performance.now()-endAt>(state==='dead'?650:C.boss&&!PW.koR&&state==='win'?KO_T*1000:300)){
     g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);
     if(practice){
@@ -2571,7 +2626,7 @@ function draw(){
       if(daily&&prog.last===todays)line('daily streak: '+prog.streak+' day'+(prog.streak===1?'':'s'),13,'#ffa24a');
       if(!practice&&!prog.test&&(earned===0||state==='win'&&(!bonus||flagT&&!flagPay)))line(earned===0?(state==='win'?'No new coins — collect more tokens, rate higher or hit the flag higher to earn more':'No new coins — collect more tokens than your best run to earn more'):'Coins pay once per level — only beating your best pays again',11,'#9ab');
       board(yy+12);
-      retryBtn(state==='win'&&!daily&&lvl<NL?'NEXT LEVEL ▶':'RETRY ↻');btnR(B.cMenu,'MENU','#7df',18);if(!practice)repLink();if(state==='win'&&!practice&&!prog.test)btnR(B.shr,performance.now()<shareT?shareL:'SHARE','#5f8',performance.now()<shareT?12:15);
+      retryBtn(state==='win'&&!daily&&lvl<NL?'NEXT LEVEL ▶':'RETRY ↻');btnR(B.cMenu,'MENU','#7df',18);if(!practice){repLink();adBtn()}if(state==='win'&&!practice&&!prog.test)btnR(B.shr,performance.now()<shareT?shareL:'SHARE','#5f8',performance.now()<shareT?12:15);
     }
   }
   mpOverlay();
@@ -2591,6 +2646,7 @@ function loop(n){
   requestAnimationFrame(loop);
 }
 document.getElementById('rotX').onclick=()=>{rotSkip=true;fit()};
+if(APP)setTimeout(adInit,1500);
 fit();
 requestAnimationFrame(loop);
 </script></body></html>
