@@ -207,7 +207,7 @@ const achDone=a=>a.val()>=a.goal,achClaim=a=>achDone(a)&&!(prog.ach||{})[a.id];
 /* chapters: every 10 levels (ending in that chapter's boss). 3 stars on all 10 = 30/30 pays a one-off bonus */
 /* share a result: the phone's share sheet, or copy to the clipboard on computers */
 const SHARE_URL='https://charliehumble0311-code.github.io/Humdash/';let shareT=0,shareL='';
-function shareRun(){const t='I beat '+(daily?'the HumDash daily level':(C.boss?'the boss on ':'')+'HumDash level '+lvl)+' in '+st.t.toFixed(1)+'s'+(!daily&&starsNow?' '+'★'.repeat(starsNow):'')+'! Can you beat it?';
+function shareRun(){const t='I beat '+(daily?'the HumDash daily level':(C.boss?'the boss on ':'')+'HumDash level '+lvl)+' in '+st.t.toFixed(1)+'s'+(!daily&&starsNow?' '+'★'.repeat(starsNow):'')+'! Can you beat me?';
   const done=l=>{shareL=l;shareT=performance.now()+1800};
   try{if(navigator.share){navigator.share({title:'HumDash',text:t,url:SHARE_URL}).catch(()=>{});return}
     navigator.clipboard.writeText(t+' '+SHARE_URL).then(()=>done('COPIED!'),()=>done('CAN\'T COPY'))}catch(e){done('CAN\'T COPY')}}
@@ -1061,11 +1061,11 @@ function resume(){if(state==='pause'){state='run';musicStart()}}
 
 /* ---------- ui layout & input ---------- */
 const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417,112,44,56],lv1:[714,112,44,56],st3:[612,83,150,24],l10m:[417,176,44,30],l10p:[714,176,44,30],ou0:[42,232,44,44],ou1:[339,232,44,44],
-  play:[30,300,365,62],playN:[30,300,740,62],prac:[405,300,178,62],daily:[592,300,178,62],shop:[30,378,240,40],ach:[280,378,240,40],board:[530,378,240,40],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
+  play:[30,300,365,62],playN:[30,300,740,62],shopN:[UW/2-130,374,260,40],prac:[405,300,178,62],daily:[592,300,178,62],shop:[30,378,240,40],ach:[280,378,240,40],board:[530,378,240,40],at0:[182,18,84,34],at1:[272,18,88,34],at2:[366,18,100,34],at3:[472,18,118,34],at4:[596,18,80,34],
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[620,22,160,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[222,22,92,34],tabD:[318,22,84,34],tabA:[406,22,104,34],tabE:[514,22,100,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[190,86,200,44],prst:[410,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabC:[116,18,128,36],tabS:[248,18,84,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],wDet:[16,16,104,30],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],wDet:[16,16,104,30],wMenu:[UW/2-262,384,142,40],wShr:[UW/2+120,384,142,40],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 /* round thumb buttons near the bottom corners (the whole screen side is still the touch area) */
 const btnC=right=>[right?W-48-IR:48+IL,H-52-Math.min(IB,10),32],jumpC=()=>btnC(prog.lefty),ghostC=()=>btnC(!prog.lefty);
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -1144,7 +1144,7 @@ function act(px,py){
     else if(SB_CFG.url&&inR(B.fr,px,py)){state='friends';frS=0;sfx('click')}
     else if(inR(B.ani0,px,py))aniMove(-1);else if(inR(B.ani1,px,py))aniMove(1);
     else if(inR(B.lv0,px,py))lvMove(-1);else if(inR(B.lv1,px,py))lvMove(1);
-    else if(newb()){if(inR(B.ou0,px,py))outMove(-1);else if(inR(B.ou1,px,py))outMove(1);else if(inR(B.playN,px,py))startRun(false,false)}
+    else if(newb()){if(inR(B.ou0,px,py))outMove(-1);else if(inR(B.ou1,px,py))outMove(1);else if(inR(B.playN,px,py))startRun(false,false);else if(inR(B.shopN,px,py)){state='shop';sfx('click')}}
     else if(inR(B.l10m,px,py))lvMove(-10);else if(inR(B.l10p,px,py))lvMove(10);else if(prog.done>=2&&!prog.test&&lvl<=NL&&starMiss()&&inR(B.st3,px,py))nextStar();
     else if(inR(B.ou0,px,py))outMove(-1);else if(inR(B.ou1,px,py))outMove(1);
     else if(inR(B.play,px,py))startRun(false,false);
@@ -1197,6 +1197,7 @@ function act(px,py){
   /* crash and results screens: report top-left, menu top-right */
   const qc=state==='dead'||state==='win';
   if(!k&&state==='win'&&!practice&&!daily&&!mp&&inR(B.wDet,px,py)){winDet=!winDet;sfx('click');return}
+  if(!k&&state==='win'&&!practice&&!daily&&!mp&&!winDet){if(inR(B.wMenu,px,py)){px=B.cMenu[0]+2;py=B.cMenu[1]+2}else if(inR(B.wShr,px,py)&&!prog.test){shareRun();sfx('click');return}else if(inR(B.cMenu,px,py)||inR(B.shr,px,py))return}
   if(!k&&inR(qc?B.cMenu:B.menuBtn,px,py)){const w0=state==='win';state='menu';if(!prog.test)lvl=w0&&!daily&&!endless&&lvl<NL?Math.min(lvl+1,prog.done+1):Math.min(lvl,prog.done+1);return}
   if(!k&&!practice&&(qc?state==='win'&&inR(B.cRep,px,py):inR(B.rep,px,py))){openReport();return}
   if(!k&&qc&&adOffer()&&inR(B.adGo,px,py)){adTake();return}
@@ -1215,7 +1216,7 @@ addEventListener('keydown',e=>{
   else if(state==='pause'){if(c==='KeyP'||c==='Escape')resume();else if(c==='KeyR'&&!mp)restartRun()}
   else if(state==='menu'){
     if(c==='KeyA')aniMove(1);else if(c==='ArrowLeft')lvMove(-1);else if(c==='ArrowRight')lvMove(1);else if(c==='PageUp')lvMove(10);else if(c==='PageDown')lvMove(-10);
-    else if(c==='KeyO'||c==='ArrowDown')outMove(1);else if(newb()){}else if(c==='KeyD')startRun(true,false);
+    else if(c==='KeyO'||c==='ArrowDown')outMove(1);else if(newb()){if(c==='KeyS')state='shop'}else if(c==='KeyD')startRun(true,false);
     else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bAT=false;bvL=boardStart();bv=daily?0:bvL}else if(c==='KeyH')achOpen();
   }else if(state==='shop'&&conf&&c==='Escape')conf=null;
   else if(state==='board'&&bAT&&c.startsWith('Arrow')){}
@@ -2427,7 +2428,7 @@ function draw(){
       const l2=nw?null:prog.done-(prog.bkd||0)>=(cloudOk?15:5)&&Date.now()-(prog.bkT||0)>7*864e5?'New progress! Back it up: SETTINGS → SAVE / RESTORE':null;
       if(l2){g.globalAlpha=pl;txt(l2,UW-30,60,12,'#ffe14d','right');dot(B.set[0]+B.set[2]-2,B.set[1]+2,5,'#ffe14d');g.globalAlpha=1}}
     lvFix();
-    if(!prog.unl3&&!newb()&&!prog.test){prog.unl3=1;saveP();if(prog.done<=5){toast('UNLOCKED: Daily, Shop, Achievements and Leaderboards!');sfx('buy')}}
+    if(!prog.unl3&&!newb()&&!prog.test){prog.unl3=1;saveP();if(prog.done<=5){toast('UNLOCKED: Daily, Achievements and Leaderboards!');sfx('buy')}}
     /* character card */
     panel(30,78,365,212);txt('CHARACTER',212,98,11,'#7df');
     char(212,148,64,prog.outfit,0,1);
@@ -2453,7 +2454,8 @@ function draw(){
     }
     /* actions */
     if(newb()){const r=B.playN,pp=.5+.5*Math.sin(performance.now()/420);g.fillStyle='rgba(95,255,136,'+(.16+.1*pp)+')';g.fillRect(r[0],r[1],r[2],r[3]);g.strokeStyle='rgba(95,255,136,'+(.25+.35*pp)+')';g.lineWidth=2;g.strokeRect(r[0]-3,r[1]-3,r[2]+6,r[3]+6);btnR(r,'PLAY ▶','#5f8',30);
-      const left=3-(prog.done||0);txt('Clear '+left+' more level'+(left>1?'s':'')+' to unlock Daily, Shop, Achievements and more',UW/2,396,13,'#9ab')}else{
+      if(seasonOn())xmasShopBtn(B.shopN,performance.now());else btnR(B.shopN,'SHOP','#f3d',18);
+      const left=3-(prog.done||0);txt('Clear '+left+' more level'+(left>1?'s':'')+' to unlock Daily, Achievements and more',UW/2,436,12,'#9ab')}else{
     {const r=B.play,pp=.5+.5*Math.sin(performance.now()/420);g.fillStyle='rgba(95,255,136,'+(.16+.1*pp)+')';g.fillRect(r[0],r[1],r[2],r[3]);g.strokeStyle='rgba(95,255,136,'+(.25+.35*pp)+')';g.lineWidth=2;g.strokeRect(r[0]-3,r[1]-3,r[2]+6,r[3]+6);btnR(r,'PLAY ▶','#5f8',30)}
     if(prog.done>=5)btnR(B.prac,'GAME MODES','#7df',15);else{btnR(B.prac,'GAME MODES','#456',15);txt('clear level 5 to unlock',B.prac[0]+B.prac[2]/2,B.prac[1]+B.prac[3]-8,10,'#678')}{const dn=prog.dd!==todays&&prog.done>=3,r=B.daily;if(dn){g.save();g.globalAlpha=.25+.2*Math.sin(performance.now()/260);g.fillStyle='#ffe14d';g.fillRect(r[0]-4,r[1]-4,r[2]+8,r[3]+8);g.restore()}btnR(r,'DAILY','#ffe14d',18);if(dn){g.fillStyle='#ff4d6d';g.fillRect(r[0]+r[2]-46,r[1]-8,48,18);txt('NEW',r[0]+r[2]-22,r[1]+6,12,'#fff')}}
     if(seasonOn())xmasShopBtn(B.shop,performance.now());else btnR(B.shop,'SHOP','#f3d',18);btnR(B.ach,'ACHIEVEMENTS','#ffa24a',15);btnR(B.board,'LEADERBOARDS','#b48cff',15);
@@ -2670,7 +2672,7 @@ function draw(){
       if(endless){txt(em+'m',UW/2,170,56,'#ff4d6d');txt(endNB?'NEW ENDLESS BEST!':'best '+(prog.endB||0)+'m',UW/2,212,18,endNB?'#5f8':'#cde');txt('next bonus: '+(Math.floor(st.x/40000)+1)*1000+'m  (+20 coins)',UW/2,286,12,'#ffd54a')}else{
       txt(pc+'%',UW/2,170,56,'#ff4d6d');txt(nb?'NEW BEST!':PW.pb0?'best '+PW.pb0+'%':'first run here — now beat it!',UW/2,212,18,nb?'#5f8':'#cde')}
       txt('try '+(PW.try||1)+' → '+((PW.try||1)+1),UW/2,UW>0?240:240,13,'#9ab');if(earned>0)txt('+'+earned+' coins',UW/2,262,14,'#ffa24a');if((PW.try||1)>=3&&!practice&&!daily&&!endless&&!prog.test&&prog.done>=3&&!bOn('sh')&&!bOn('life')){const bb=C.boss&&!bOn('bb');txt('TIP: '+(bb?'BOSS BUSTER (40 coins) makes bosses take 30% more damage':'a SHIELD START (30 coins) saves you from one crash'),UW/2,292,12,'#7cf');txt('SHOP → POWER-UPS',UW/2,308,11,'#789')}retryBtn('RETRY ↻');if(e>350){btnR(B.cMenu,'MENU','#7df',18);adBtn()}}
-  }else if((state==='dead'||state==='win')&&performance.now()-endAt>(state==='dead'?650:C.boss&&!PW.koR&&state==='win'?KO_T*1000:300)){
+  }else if((state==='dead'||state==='win')&&(B.adGo=[UW-226,384,210,40])&&performance.now()-endAt>(state==='dead'?650:C.boss&&!PW.koR&&state==='win'?KO_T*1000:300)){
     g.fillStyle=state==='win'?'rgba(5,8,20,.6)':'rgba(5,8,20,.78)';g.fillRect(-OX,0,W,H);
     if(practice){
       txt('PRACTICE CLEARED',UW/2,120,36,'#5f8');txt(st.t.toFixed(1)+'s  —  no score or coins in practice',UW/2,160,16,'#9ab');
@@ -2680,17 +2682,20 @@ function draw(){
       if(state==='win'&&rate){const p=1+.06*Math.sin(performance.now()/160);g.save();g.translate(UW/2,70);g.scale(p,p);txt(rate.w,0,0,30,rate.c);g.restore()}
       const cmp=state==='win'&&!winDet&&!daily;
       if(cmp){
-        /* short results: stars, coins, what to do next; the full breakdown is one tap away */
-        txt(final+' pts   '+st.t.toFixed(1)+'s',UW/2,98,15,'#fff');if(rankTxt)txt(rankTxt,UW/2,116,13,rankTxt[0]==='N'?'#5f8':'#ffe14d');
-        let y2=150;for(let i=0;i<3;i++)star(UW/2-40+i*40,y2,15,i<starsNow?'#ffe14d':'#345');y2+=32;
+        /* tidy results: one centred column, all buttons along the bottom */
+        txt(final+' pts  •  '+st.t.toFixed(1)+'s',UW/2,102,14,'#9ab');
+        if(rankTxt)txt(rankTxt,UW/2,124,14,rankTxt[0]==='N'?'#5f8':'#ffe14d');
+        let y2=rankTxt?162:150;for(let i=0;i<3;i++)star(UW/2-44+i*44,y2,17,i<starsNow?'#ffe14d':'#345');y2+=36;
         const tot=coins.length,need=k=>Math.ceil((k===2?.75:.9)*tot);
-        txt(starsNow<3&&tot?'★'.repeat(starsNow+1)+' at '+need(starsNow+1)+' / '+tot+' coins  —  you got '+cn:'ALL 3 STARS!',UW/2,y2,13,starsNow<3?'#cde':'#ffe14d');y2+=26;
-        txt('+'+earned+' coins earned   (total '+prog.coins+')',UW/2,y2,16,'#ffa24a');y2+=26;
-        const hl=[];if(PW.try)hl.push(PW.try===1?'FIRST TRY!':'CLEARED IN '+PW.try+' TRIES');if(chMsg)hl.push(chMsg);if(newUnl)hl.push(newUnl);
-        if(C.boss&&PW.kd)hl.push('BOSS BOUNTY '+PW.kd+' / '+bossN());if(PW.bon)hl.push('★ BONUS ROOM '+PW.bcn+' / '+C.bc.length);
-        for(const t of hl.slice(0,3)){txtFit(t,UW/2,y2,14,t[0]==='F'||t[0]==='C'&&t[1]==='L'?'#5f8':'#f3d',UW-60);y2+=20}
-        btnR(B.wDet,'DETAILS ▾','#7df',12);
-        retryBtn(lvl<NL?'NEXT LEVEL ▶':'RETRY ↻');btnR(B.cMenu,'MENU','#7df',18);if(!practice){repLink();adBtn()}if(!prog.test)btnR(B.shr,performance.now()<shareT?shareL:'SHARE','#5f8',performance.now()<shareT?12:15);
+        txt(starsNow<3&&tot?(starsNow+1)+' stars at '+need(starsNow+1)+' / '+tot+' coins  (you got '+cn+')':'ALL 3 STARS!',UW/2,y2,13,starsNow<3?'#9ab':'#ffe14d');y2+=30;
+        txt('+'+earned+' coins',UW/2,y2,20,'#ffa24a');y2+=28;
+        const hl=[];if(PW.try)hl.push([PW.try===1?'FIRST TRY!':'CLEARED IN '+PW.try+' TRIES','#5f8']);if(chMsg)hl.push([chMsg,'#ffe14d']);if(newUnl)hl.push([newUnl,'#f3d']);
+        if(C.boss&&PW.kd)hl.push(['BOSS BOUNTY '+PW.kd+' / '+bossN(),'#ff8aa0']);if(PW.bon)hl.push(['BONUS ROOM '+PW.bcn+' / '+C.bc.length,'#ffd23a']);
+        for(const [t,c] of hl.slice(0,2)){txtFit(t,UW/2,y2,14,c,UW-80);y2+=22}
+        if(adOffer()){B.adGo=[UW/2-110,330,220,36];adBtn()}
+        retryBtn(lvl<NL?'NEXT LEVEL ▶':'RETRY ↻');btnR(B.wMenu,'MENU','#7df',17);
+        if(!prog.test)btnR(B.wShr,performance.now()<shareT?shareL:'SHARE','#5f8',performance.now()<shareT?12:16);
+        B.wDet=[16,H-38,92,26];btnR(B.wDet,'DETAILS','#789',11);
       }else{
       txt(final+' pts   '+st.t.toFixed(1)+'s   '+Math.min(100,Math.floor(st.x/C.len*100))+'%'+(nm?'   close calls '+nm:''),UW/2,94,15,'#fff');
       txt(rankTxt,UW/2,112,13,'#ffe14d');
@@ -2712,7 +2717,7 @@ function draw(){
       if(!practice&&!prog.test&&(earned===0||state==='win'&&(!bonus||flagT&&!flagPay)))line(earned===0?(state==='win'?'No new coins — collect more, rate higher or hit the flag higher to earn more':'No new coins — collect more coins than your best run to earn more'):'Coins pay once per level — only beating your best pays again',11,'#9ab');
       board(yy+12);
       retryBtn(state==='win'&&!daily&&lvl<NL?'NEXT LEVEL ▶':'RETRY ↻');btnR(B.cMenu,'MENU','#7df',18);if(!practice){if(state==='win')repLink();adBtn()}if(state==='win'&&!practice&&!prog.test)btnR(B.shr,performance.now()<shareT?shareL:'SHARE','#5f8',performance.now()<shareT?12:15);
-      if(state==='win'&&!daily){btnR(B.wDet,'LESS ▴','#7df',12)}}
+      if(state==='win'&&!daily){B.wDet=[16,16,104,30];btnR(B.wDet,'LESS ▴','#7df',12)}}
     }
   }
   mpOverlay();
