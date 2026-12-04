@@ -386,9 +386,10 @@ async function sbInit(){
   const pid=await rest('POST','rpc/whoami',{});
   const doc=path=>({get:async()=>{const a=await rest('GET','docs?select=data&path=eq.'+encodeURIComponent(path));return{exists:a.length>0,data:()=>a.length?a[0].data:undefined}},
     set:async data=>{await rest('POST','docs?on_conflict=path',[{path,owner:pid,data}],up)}});
-  /* the leaderboard feed is polled every 2 minutes while the page is visible */
-  const db={doc,collection:name=>({onSnapshot:(cb,err)=>{let stop=false;const pull=async()=>{if(stop||document.hidden)return;try{const a=await rest('GET','docs?select=path,data&path=like.'+encodeURIComponent(name+'/*')+'&limit=1000');
-      cb({docs:a.map(r=>({id:r.path.slice(name.length+1),data:()=>r.data}))})}catch(e){err&&err(e)}};pull();const iv=setInterval(pull,120000);return()=>{stop=true;clearInterval(iv)}}})};
+  /* the leaderboard feed: every 15 s while the leaderboard is open, every 90 s otherwise, right away when it opens or the page comes back */
+  const db={doc,collection:name=>({onSnapshot:(cb,err)=>{let stop=false,last=0,inF=false;const pull=async f=>{const now=Date.now();if(stop||document.hidden||inF||now-last<(f?3000:state==='board'?15000:90000))return;last=now;inF=true;try{const a=await rest('GET','docs?select=path,data&path=like.'+encodeURIComponent(name+'/*')+'&limit=1000');
+      cb({docs:a.map(r=>({id:r.path.slice(name.length+1),data:()=>r.data}))})}catch(e){err&&err(e)}finally{inF=false}};pull(true);const iv=setInterval(()=>pull(),5000),vis=()=>pull(true);document.addEventListener('visibilitychange',vis);lbPull=()=>pull(true);
+      return()=>{stop=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis);lbPull=()=>{}}}})};
   /* hidden = reported by 3 players; falls back to the old query until the newer SQL has been run */
   let hidOk=true;const us={id:async()=>pid,profiles:async ids=>{const q='&id=in.('+ids.map(encodeURIComponent).join(',')+')';let a;
     if(hidOk)try{a=await rest('GET','profiles?select=id,name,hidden'+q)}catch(e){if(e.status===400)hidOk=false;else throw e}
@@ -425,6 +426,9 @@ async function nameGo(){const [n,why]=cleanName($('nmIn').value);if(!n){$('nmM')
   btn.disabled=false}
 
 /* ---------- shared leaderboards (daily + every level) ---------- */
+let lbPull=()=>{};
+/* show your own new score on the board straight away instead of waiting for the next pull */
+const lbMine=d=>{if(!uid)return;lbAll=lbAll.filter(q=>q.id!==uid).concat([Object.assign({id:uid},d)])};
 let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false,bv=0;
 (async()=>{
   try{
@@ -481,7 +485,7 @@ async function flushImp(){let m;try{m=JSON.parse(localStorage.getItem('hd-imp')|
   for(let i=0;i<50&&lbBusy;i++)await new Promise(r=>setTimeout(r,100));lbBusy=true;
   try{const ref=dbx.doc('lb/'+uid),sn=await ref.get(),x=sn.exists?(sn.data()||{}):{},lv=Object.assign({},x.lv||{});let ch=false;
     for(const v in m){const e={s:m[v][0],t:m[v][1]};if(better(e,lv[v])){lv[v]=e;ch=true}}
-    if(ch)await ref.set(Object.assign({},x,{days:x.days||{},lv}));localStorage.removeItem('hd-imp')}catch(e){}
+    if(ch){await ref.set(Object.assign({},x,{days:x.days||{},lv}));lbMine({days:x.days||{},lv,e:x.e})}localStorage.removeItem('hd-imp')}catch(e){}
   lbBusy=false}
 function saveCode(){const o=progPart();if(linkKey)o.lk=linkKey;const br=bestRuns();if(Object.keys(br).length)o.lb=br;const j=JSON.stringify(o);return 'HD1-'+b64e(j)+'-'+hash(j+'humble').toString(36)}
 function readCode(c){
@@ -573,7 +577,7 @@ async function submitLB(kind,v,s,t,w){
     if(kind==='d'){const old=days[todays];if(!old||old.s<s||(old.s===s&&old.t>t)){days[todays]={s,t,w:w?1:0};ch=true;for(const k of Object.keys(days))if(k<wkAgo)delete days[k]}}
     else if(kind==='e'){const old=x.e;if(!old||old.m<s){x.e={m:s,t};ch=true}}
     else{const old=lv[v];if(!old||old.s<s||(old.s===s&&old.t>t)){lv[v]={s,t};ch=true}}
-    if(ch)await ref.set(Object.assign({},x,{days,lv}));
+    if(ch){await ref.set(Object.assign({},x,{days,lv}));lbMine({days,lv,e:x.e})}
   }catch(e){}
   lbBusy=false;
 }
@@ -1151,7 +1155,7 @@ function act(px,py){
     else if(inR(B.prac,px,py)){if(prog.done>=5||mp){lvl=Math.min(lvl,NL);state='modes';sfx('click')}else sfx('click')}
     else if(inR(B.daily,px,py))startRun(true,false);
     else if(inR(B.shop,px,py))state='shop';
-    else if(inR(B.board,px,py)){state='board';bAT=false;bvL=boardStart();bv=daily?0:bvL}
+    else if(inR(B.board,px,py)){state='board';lbPull();bAT=false;bvL=boardStart();bv=daily?0:bvL}
     else if(inR(B.ach,px,py)){achOpen();sfx('click')}
     return;
   }
@@ -1217,7 +1221,7 @@ addEventListener('keydown',e=>{
   else if(state==='menu'){
     if(c==='KeyA')aniMove(1);else if(c==='ArrowLeft')lvMove(-1);else if(c==='ArrowRight')lvMove(1);else if(c==='PageUp')lvMove(10);else if(c==='PageDown')lvMove(-10);
     else if(c==='KeyO'||c==='ArrowDown')outMove(1);else if(newb()){if(c==='KeyS')state='shop'}else if(c==='KeyD')startRun(true,false);
-    else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';bAT=false;bvL=boardStart();bv=daily?0:bvL}else if(c==='KeyH')achOpen();
+    else if(c==='KeyT')startRun(false,true);else if(c==='KeyS')state='shop';else if(c==='KeyB'){state='board';lbPull();bAT=false;bvL=boardStart();bv=daily?0:bvL}else if(c==='KeyH')achOpen();
   }else if(state==='shop'&&conf&&c==='Escape')conf=null;
   else if(state==='board'&&bAT&&c.startsWith('Arrow')){}
   else if(state==='board'&&(c==='ArrowLeft'||c==='ArrowRight'))bvMove(c==='ArrowLeft'?-1:1);
