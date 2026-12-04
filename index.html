@@ -25,11 +25,6 @@ body{height:100%;margin:0;background:#070b14;display:flex;align-items:center;jus
 #rot .logo{font-size:54px;font-weight:900;letter-spacing:3px;line-height:1;background:linear-gradient(90deg,#2ff,#7df 45%,#f3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(34,255,255,.45))}
 #rot .tag{font-size:16px;color:#cde;margin-top:-8px}#rot .tag em{font-style:normal;color:#ffe14d;white-space:nowrap}
 #rot .lane{position:relative;width:230px;height:96px;border-bottom:3px solid #2ff;box-shadow:0 9px 8px -8px #f3d;overflow:hidden;margin-bottom:6px}
-#rot .hero{position:absolute;left:40px;bottom:0;width:28px;height:28px;border-radius:7px;background:#ffb44a;animation:hjump 1.2s infinite}
-#rot .hero i{position:absolute;top:8px;right:5px;width:5px;height:5px;border-radius:50%;background:#123;box-shadow:-11px 0 #123}
-#rot .spk{position:absolute;bottom:0;left:230px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:24px solid #b06cff;animation:sslide 1.2s linear infinite}
-@keyframes hjump{0%,52%{bottom:0;transform:rotate(0)}74%{bottom:38px;transform:rotate(90deg)}94%,100%{bottom:0;transform:rotate(180deg)}}
-@keyframes sslide{from{left:230px}to{left:-30px}}
 #rot span{font-size:14px;color:#9ab;max-width:280px}
 #rot button{font:inherit;font-size:14px;padding:10px 16px;border-radius:8px;border:2px solid #456;background:transparent;color:#9ab;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#rot .ph{animation:none;transform:rotate(-90deg)}}
@@ -157,7 +152,8 @@ const themeOf=n=>{const w=prog.bg&&WORLDS.find(q=>q.id===prog.bg);return w&&w.bg
 let prog={done:0,outfit:0,animal:0,coins:0,own:['trail:rainbow','burst:confetti'],trail:'rainbow',burst:'confetti',streak:0,last:'',mute:false,tips:{},stars:{},mDone:'',lefty:true,nohap:false,test:false,musV:.7,sfxV:.8,eb:{}};
 /* new players start with GHOST on the left and JUMP on the right; existing saves keep whatever they had */
 try{const sv=JSON.parse(localStorage.getItem('hd-prog'));if(sv&&typeof sv==='object'){Object.assign(prog,sv);if(sv.lefty===undefined)prog.lefty=false}}catch(e){}
-const saveP=()=>{prog.ts=Date.now();try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}try{cloudQ()}catch(e){}};
+let SIM=false;
+const saveP=()=>{if(SIM)return;prog.ts=Date.now();try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}try{cloudQ()}catch(e){}};
 /* progress that travels between devices/updates (settings like volume stay per device) */
 const PF=['fr','bst','done','coins','own','stars','eb','animal','outfit','trail','burst','bg','streak','last','tips','mDone','ts','ach','achN','stats','chp','ngd','endB','endC'];
 const progPart=()=>{const o={};for(const k of PF)if(prog[k]!==undefined)o[k]=prog[k];return o};
@@ -172,7 +168,7 @@ const outOpen=i=>i>=0&&i<OUT.length&&(prog.test||prog.done>=UNL[i]);
 const nextOut=()=>{let b=null;UNL.forEach((u,i)=>{if(u>prog.done&&(b===null||u<UNL[b]))b=i});return b};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
 const streakNow=()=>prog.last===todays||prog.last===yest?prog.streak:0;
-const vib=ms=>{try{if(!prog.nohap&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+const vib=ms=>{if(SIM)return;try{if(!prog.nohap&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 const aniOwned=i=>!!ANI[i]&&(!ANI[i].c||prog.own.includes('animal:'+ANI[i].id));
 /* chicken is the free starter; players with progress from before that change keep the 4 old starters */
 const CHK=ANI.findIndex(a=>a.id==='chicken'),OLDSTART=['capy','fox','frog','peng'],STARTCUT=1796243508000;
@@ -221,7 +217,7 @@ const fx=[];
 let lvl=Math.min(NL,prog.done+1),daily=false,practice=false,C,obs=[],coins=[],HT=[],st={x:0,t:0},y=GY-S,vy=0,onG=true,gt=0,cd=0,cn=0,gp=0,nm=0,gr=1,jl=1,buf=0,pr=0,spn=0;
 let state='menu',endAt=0,want=false,jp=null,cur=null,final=0,rankTxt='',newUnl='',earned=0,shake=0,cp=null,HZ=[],lt=2,mt=2,kt=3,bossB=0,rj=0,rg=0,PW={},rh=Math.random,shopMsg='',shopT=0;
 const PH=250,FT=[[.8,30,'TOP!','#ffe14d'],[.6,20,'GREAT!','#f3d'],[.4,10,'NICE!','#2ff'],[.2,5,'GOOD','#5f8'],[0,0,'','#9ab']];
-let chMsg='',bountyPay=0,introK=[],introB=0,introNew={},introT=0,infoTab=0,KO=null,tokPay=0,flagPay=0,bonusPay=0,rateMax=0,flagMax=0,flagT=null,shopTab=1,conf=null,DJD=.12,djl=0,rate=null,bonus=0,winT=0,nextB=0,flash=0,flashC=0,flashX=0,flashY=0,ghostUsed=false,starsNow=0,missionOK=false,mission=null,cause='',rpOpen=false;
+let chMsg='',bountyPay=0,introK=[],introB=0,introNew={},introT=0,infoTab=0,KO=null,tokPay=0,flagPay=0,bonusPay=0,rateMax=0,flagT=null,shopTab=1,conf=null,DJD=.12,djl=0,rate=null,bonus=0,winT=0,nextB=0,flash=0,flashC=0,flashX=0,flashY=0,ghostUsed=false,starsNow=0,missionOK=false,mission=null,cause='',rpOpen=false;
 /* ENDLESS sits one step past the last level, once level 500 is cleared (or in test mode) */
 let endless=false,endNB=false;const lvTop=()=>prog.test||prog.done>=NL?NL+1:Math.min(NL,prog.done+1);
 const lvMove=d=>{lvl=Math.max(1,Math.min(lvTop(),lvl+d))};
@@ -243,7 +239,7 @@ const BSET=(k,n)=>{const ls=[1,3,4,5,6,8,9,10].includes(k),ms=[2,5,7,8,9,10].inc
 const BQ=n=>{const bk=(n/10-1)%10+1;if(n%100)return[bk];const N=n/100+1,r=rng(hash('bq'+n)),pool=[1,2,3,4,5,6,7,8,9],ex=[];
   while(ex.length<N-1){if(!pool.length)pool.push(1,2,3,4,5,6,7,8,9);ex.push(pool.splice(Math.floor(r()*pool.length),1)[0])}ex.sort((a,b)=>a-b);return ex.concat(bk)};
 function cfg(){
-  const n=daily?20:lvl>NL?NL-1:lvl,b=!daily&&n%10===0,nn=n<=50?n:50+(n-50)*.4,bk=(n/10-1)%10+1,sv=spd(n),
+  const n=daily?20:lvl>NL?NL-1:lvl,b=!daily&&n%10===0,nn=n<=50?n:50+(n-50)*.4,sv=spd(n),
     bq=b?BQ(n):[],b0=b?BSET(bq[0],n):{lasers:false,meteors:false,dbl:false,sk:[]},ls=b0.lasers,ms=b0.meteors,dbl=b0.dbl,sk=b0.sk,
     anyL=bq.some(k=>BSET(k,n).lasers);
   const R={n,d:Math.min(1,n/50),seed:daily?todays:'L'+lvl,len:9000+200*Math.min(n,100)+40*Math.max(0,n-100),base:sv.base,ramp:sv.ramp,boss:b,pz:n>=5&&!b?Math.min(.18,.05+.0015*n):0,sz:[],lasers:ls,meteors:ms,dbl,sk,bk:b?bq[0]:0,bq,anyL,
@@ -280,7 +276,7 @@ function noise(t,d,vol,hp){
   gn.gain.setValueAtTime(vol,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(gn);gn.connect(bus||sfxG||master);s.start(t);s.stop(t+d+.02);
 }
 function sfx(k){
-  if(!AC||prog.mute)return;const t=AC.currentTime;
+  if(SIM||!AC||prog.mute)return;const t=AC.currentTime;
   if(k==='jump')tone(330,t,.14,'square',.1,660);
   else if(k==='dj')tone(520,t,.16,'square',.1,1100);
   else if(k==='coin'){tone(988,t,.08,'sine',.16);tone(1319,t+.07,.14,'sine',.16)}
@@ -638,9 +634,9 @@ function gen(){
 }
 function reset(){
   C=cfg();DJD=Math.min(.16,Math.max(.08,45/C.base));djl=0;const l=gen();obs=l.o;coins=l.c;HT=l.ht;st={x:0,t:0,tr:0};fx.length=0;buf=0;jl=1;gr=1;y=GY-S;vy=0;onG=true;pr=0;spn=0;gt=0;cd=0;cn=0;gp=0;nm=0;
-  cur=null;KO=null;newUnl='';chMsg='';earned=0;flagT=null;flagPay=0;bonusPay=0;rateMax=0;flagMax=0;rate=null;bonus=0;winT=0;flash=0;cp=null;HZ=[];lt=2.5;mt=3;kt=3;rj=0;rg=0;PW={xb:0,bcn:0,bg:{},sh:0,inv:0};PW.pb0=practice?0:(prog.bp||{})[daily?'D'+todays:'L'+lvl]||0;boostStart();rh=rng(hash(C.seed+'h'));ghostUsed=false;starsNow=0;missionOK=false;cause='';state='run';
+  cur=null;KO=null;newUnl='';chMsg='';earned=0;flagT=null;flagPay=0;bonusPay=0;rateMax=0;rate=null;bonus=0;winT=0;flash=0;cp=null;HZ=[];lt=2.5;mt=3;kt=3;rj=0;rg=0;PW={xb:0,bcn:0,bg:{},sh:0,inv:0};PW.pb0=practice?0:(prog.bp||{})[daily?'D'+todays:'L'+lvl]||0;boostStart();rh=rng(hash(C.seed+'h'));ghostUsed=false;starsNow=0;missionOK=false;cause='';state='run';
   PW.gh=ghLoad();introK=[];introB=0;introNew={};
-  if(!window.NOINTRO&&!mp){
+  if(!window.NOINTRO&&!mp&&!SIM){
     if(C.boss&&!daily){const rush=C.bq.length>1,at=rush?[...new Set(C.bq.flatMap(k=>bossAtks(BSET(k,C.n))))].slice(0,8):bossAtks(C),nb=!prog.tips['boss_'+C.bk]||rush&&!prog.tips['rush_'+C.n],na=at.filter(k=>!prog.tips[k]);
       if(nb||na.length){introB=C.bk;for(const k of at){introK.push(k);if(!prog.tips[k])introNew[k]=1}}}
     for(const o of obs){const k=o.t==='pu'?o.k:o.t==='pad'||o.t==='orb'?o.t:null;if(k&&!prog.tips['pu_'+k]&&!introK.includes(k))introK.push(k)}}
@@ -669,7 +665,7 @@ function makeMission(){
 mission=makeMission();
 
 /* ---------- particles ---------- */
-function boom(x,y,n,big){
+function boom(x,y,n,big){if(SIM)return;
   const m=prog.burst,h0=Math.random()*360;
   for(let i=0;i<n;i++){
     const a=Math.random()*6.283,l=.5+Math.random()*.5,s=120+Math.random()*(big?420:260);
@@ -747,11 +743,12 @@ function drawP(p,sx,sy){
   else if(p.sh===9){g.beginPath();g.ellipse(sx,sy+z*.1,z*.38,z*.5,0,0,7);g.fill();g.fillStyle='#556';g.fillRect(sx-z*.2,sy-z*.55,z*.4,z*.22)}
   else g.fillRect(sx-z/2,sy-z/2,z,z);
 }
-const txtFx=(x,y,s,col)=>fx.push({k:2,x,y,vx:0,vy:-70,life:.8,max:.8,txt:s,col:col||'#ffe14d'});
+const txtFx=(x,y,s,col)=>SIM||fx.push({k:2,x,y,vx:0,vy:-70,life:.8,max:.8,txt:s,col:col||'#ffe14d'});
 
 /* ---------- game logic ---------- */
 const hit=(ax,ay,aw,ah,bx,by,bw,bh)=>ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;
 function finish(win){
+  if(SIM){state=win?'win':'dead';return}
   ghSave(win);
   /* online matches: no coins, stars, progress or leaderboard */
   if(mp){state=win?'win':'dead';endAt=performance.now();final=score(win);earned=0;boom(st.x+S/2,y+S/2,win?70:90,true);if(!win)shake=.45;sfx(win?'win':'crash');vib(win?30:70);if(win){winT=performance.now();nextB=0}mpFin(win);return}
@@ -774,7 +771,7 @@ function finish(win){
   if(win){
     const tot=coins.length,cf=tot?cn/tot:1,pf=.7*cf+.3*Math.min(nm,6)/6;
     rate=pf>=.9?{w:'PERFECT!',c:'#ffe14d',b:20}:pf>=.7?{w:'EXCELLENT!',c:'#5f8',b:12}:pf>=.45?{w:'GREAT JOB!',c:'#2ff',b:8}:pf>=.2?{w:'GOOD JOB!',c:'#7df',b:4}:{w:'NICE ONE!',c:'#9ab',b:2};
-    rateMax=eb.r;flagMax=eb.f;
+    rateMax=eb.r;
     bonus=Math.max(0,rate.b-eb.r);flagPay=flagT?Math.max(0,flagT.c-eb.f):0;earned+=bonus+flagPay;
     eb.f=Math.max(eb.f,flagT?flagT.c:0);eb.r=Math.max(eb.r,rate.b);
     if(PW.bcn){bonusPay=Math.max(0,PW.bcn-(eb.k||0))*3;eb.k=Math.max(eb.k||0,PW.bcn);earned+=bonusPay}
@@ -810,21 +807,65 @@ function setCp(){
 }
 /* long levels (200+): a checkpoint is saved at the first safe spot past halfway. A crash after it sends you back there
    up to 3 times; each restart adds 1s to your time, and tokens picked up after the checkpoint are put back */
-const cpLv=()=>!practice&&!daily&&!mp&&!endless&&C.n>=200;
+const cpLv=()=>!SIM&&!practice&&!daily&&!mp&&!endless&&C.n>=200;
 function autoCp(){if(cp||!cpLv()||st.x<C.len*.5||!onG||HZ.length||PW.ko)return;const a=st.x;if(obs.some(o=>o.x+o.w>a-10&&o.x<a+560&&o.t!=='p'&&!o.pu))return;
   cp={x:st.x,t:st.t,y,vy,onG,gt:0,cd:0,jl,gr};PW.cpl=3;sfx('coin');txtFx(st.x+S/2,y-14,'CHECKPOINT','#5f8')}
 /* best-run ghost: the run is sampled every 0.1s; the fastest clear of each level is kept (last 40 levels) and replayed faintly */
 const GHK='hd-gh',ghOK=()=>!mp&&!practice&&!endless;
 function ghLoad(){if(!ghOK())return null;try{return JSON.parse(localStorage.getItem(GHK+'-'+lvKey())||'null')}catch(e){return null}}
 /* kept: your fastest clear; until you have one, your furthest try (a clear always replaces a try) */
-function ghSave(win){if(!ghOK()||!PW.gr)return;const k=lvKey(),o=ghLoad(),ow=o&&o.w!==0;
-  if(o&&(win?ow&&o.t<=st.t:ow||(o.x||0)>=st.x))return;
+function ghSave(win){if(SIM||!ghOK()||!PW.gr)return;const k=lvKey(),o=ghLoad(),ow=o&&o.w!==0&&o.w!==2;
+  if(o&&(win?ow&&o.t<=st.t:o.w===2||ow||(o.x||0)>=st.x))return;
   try{localStorage.setItem(GHK+'-'+k,JSON.stringify({t:+st.t.toFixed(2),w:win?1:0,x:Math.round(st.x),p:PW.gr}));let ix=JSON.parse(localStorage.getItem(GHK)||'[]').filter(q=>q!==k);ix.push(k);
     while(ix.length>40)localStorage.removeItem(GHK+'-'+ix.shift());for(const q of ix.slice())if(q[0]==='D'&&q!=='D'+todays){localStorage.removeItem(GHK+'-'+q);ix=ix.filter(z=>z!==q)}localStorage.setItem(GHK,JSON.stringify(ix))}catch(e){}}
-function ghRec(){if(!ghOK())return;const i=Math.floor(st.t*10);PW.gr=PW.gr||[];while(PW.gr.length/2<=i)PW.gr.push(Math.round(st.x),Math.round(y))}
+/* CPU ghost for levels cleared before ghosts were recorded: while you sit on the menu with such a level selected,
+   the game searches for a route through it (a few ms per frame, depth-first over jump / ghost / both / nothing,
+   the same way the test bots do) and saves the winning route as a ghost marked CPU. */
+let CJ=null;
+function cpuMk(a){const f=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.get=()=>a;f.set=v=>{a=v};return f}
+const cpuSnap=()=>({st:{...st},y,vy,onG,gt,cd,jl,gr,buf,djl,cn,gp,nm,lt,mt,kt,r:rh.get(),HZ:JSON.stringify(HZ),PW:JSON.stringify(PW),bc:(C.bc||[]).map(c=>c.got),state,
+  o:obs.map(o=>[o.u,o.nk,o.nm,o.ph,o.cn]),c:coins.map(c=>c.got)});
+function cpuLoad(z){st={...z.st};y=z.y;vy=z.vy;onG=z.onG;gt=z.gt;cd=z.cd;jl=z.jl;gr=z.gr;buf=z.buf;djl=z.djl;cn=z.cn;gp=z.gp;nm=z.nm;lt=z.lt;mt=z.mt;kt=z.kt;rh.set(z.r);HZ=JSON.parse(z.HZ);PW=JSON.parse(z.PW);
+  if(C.bq&&C.bq.length>1)applyBoss(PW.bi||0);(C.bc||[]).forEach((c,i)=>{c.got=z.bc[i]});state=z.state;obs.forEach((o,i)=>{[o.u,o.nk,o.nm,o.ph,o.cn]=z.o[i]});coins.forEach((c,i)=>{c.got=z.c[i]})}
+const cpuKey=()=>[Math.round(st.x/3),Math.round(y/2),Math.round(vy/30),jl,onG?1:0,gr,Math.ceil(gt*20),Math.ceil(cd*10),djl>0?1:0,buf>0?1:0,
+  [PW.sh,PW.mini?1:0,Math.ceil((PW.dash||0)*20),Math.ceil((PW.gl||0)*10),Math.ceil((PW.inv||0)*10),Math.ceil((PW.slow||0)*10),PW.refl,Math.ceil((PW.stun||0)*10),PW.bon,PW.got,PW.ko,PW.ks,PW.bi,JSON.stringify(PW.ac||{})].join(),
+  C.lasers||C.meteors||C.sk.length?Math.round(lt*20)+':'+Math.round(mt*20)+':'+Math.round(kt*20)+':'+HZ.map(h=>h.k+(h.ty||0)+Math.round(h.a*20)+':'+Math.round((h.tx||0)/10)).join(','):''].join('|');
+const cpuWant=()=>state==='menu'&&!mp&&lvl>=1&&lvl<=Math.min(prog.done,NL)&&!prog.test;
+function cpuTick(){
+  if(!cpuWant()){return}
+  const k='L'+lvl;if(CJ&&CJ.k!==k)CJ=null;
+  if(!CJ){let o=null;try{o=JSON.parse(localStorage.getItem(GHK+'-'+k)||'null')}catch(e){}if(o&&o.w!==0){CJ={k,done:true};return}
+    let fl={};try{fl=JSON.parse(localStorage.getItem(GHK+'-cpufail')||'{}')}catch(e){}if(fl[k]){CJ={k,done:true};return}CJ={k,lv:lvl,C:null,stack:[],bad:new Set(),sims:0,node:null,done:false}}
+  if(CJ.done)return;
+  const sv={lvl,daily,practice,endless,state,want,buf,shake,flash,PWs:PW,C0:C,obs0:obs,coins0:coins,HT0:HT,st0:st,cp0:cp,HZ0:HZ,rh0:rh,fxN:fx.length},t0=performance.now();
+  SIM=true;let res=null;
+  try{daily=false;practice=false;endless=false;lvl=CJ.lv;
+    if(!CJ.C){reset();PW.gh=null;rh=cpuMk(hash(C.seed+'h'));CJ.C=C;CJ.obs=obs;CJ.coins=coins;CJ.HT=HT;if(!CJ.node)CJ.node={s:cpuSnap(),a:0,k:'root'}}
+    else{C=CJ.C;obs=CJ.obs;coins=CJ.coins;HT=CJ.HT;rh=cpuMk(0)}
+    while(performance.now()-t0<6){
+      if(CJ.sims>40000){res='fail';break}
+      let node=CJ.node;cpuLoad(node.s);const a=node.a;
+      if(a===1)buf=.12;else if(a===2){if(gt<=0&&cd<=0)gt=GT;else{node.a++;continue}}
+      else if(a===3){buf=.12;if(gt<=0&&cd<=0)gt=GT;else{node.a++;continue}}
+      else if(a>3){if(!CJ.stack.length){res='fail';break}CJ.bad.add(node.k);CJ.node=CJ.stack.pop();CJ.node.a++;continue}
+      for(let q=0;q<6&&state==='run';q++)step(DT);CJ.sims++;fx.length=sv.fxN;
+      if(state==='win'){res='win';break}
+      if(state==='dead'){node.a++;continue}
+      const kk=cpuKey();if(CJ.bad.has(kk)){node.a++;continue}CJ.stack.push(node);CJ.node={s:cpuSnap(),a:0,k:kk}}
+    if(res==='win'){const pts=CJ.stack.map(n=>n.s).concat([{st,y}]),p=[];let j=0;
+      for(let T=0;T<=st.t+.001;T+=.1){while(j<pts.length-1&&pts[j+1].st.t<=T)j++;const A=pts[j],Bn=pts[Math.min(j+1,pts.length-1)],u=Bn.st.t>A.st.t?Math.min(1,(T-A.st.t)/(Bn.st.t-A.st.t)):0;
+        p.push(Math.round(A.st.x+(Bn.st.x-A.st.x)*u),Math.round(A.y+(Bn.y-A.y)*u))}
+      let ex=null;try{ex=JSON.parse(localStorage.getItem(GHK+'-'+CJ.k)||'null')}catch(e){}
+      if(!(ex&&ex.w!==0))try{localStorage.setItem(GHK+'-'+CJ.k,JSON.stringify({t:+st.t.toFixed(2),w:2,x:Math.round(st.x),p}));let ix=JSON.parse(localStorage.getItem(GHK)||'[]').filter(q=>q!==CJ.k);ix.push(CJ.k);
+        while(ix.length>40)localStorage.removeItem(GHK+'-'+ix.shift());localStorage.setItem(GHK,JSON.stringify(ix))}catch(e){}CJ.done=true}
+    else if(res==='fail'){try{const fl=JSON.parse(localStorage.getItem(GHK+'-cpufail')||'{}');fl[CJ.k]=1;localStorage.setItem(GHK+'-cpufail',JSON.stringify(fl))}catch(e){}CJ.done=true}
+  }catch(e){console.error(e);CJ.done=true}
+  finally{SIM=false;({lvl,daily,practice,endless,state,want,buf,shake,flash}=sv);PW=sv.PWs;C=sv.C0;obs=sv.obs0;coins=sv.coins0;HT=sv.HT0;st=sv.st0;cp=sv.cp0;HZ=sv.HZ0;rh=sv.rh0;fx.length=Math.min(fx.length,sv.fxN)}
+}
+function ghRec(){if(SIM||!ghOK())return;const i=Math.floor(st.t*10);PW.gr=PW.gr||[];while(PW.gr.length/2<=i)PW.gr.push(Math.round(st.x),Math.round(y))}
 function ghDraw(cx){const G=PW.gh;if(!G||state!=='run'&&state!=='pause')return;const p=G.p,n=p.length/2,f=st.t*10,i=Math.floor(f);if(i>=n-1)return;
   const a=f-i,gx=p[i*2]+(p[i*2+2]-p[i*2])*a,gy=p[i*2+1]+(p[i*2+3]-p[i*2+1])*a,sx=gx-cx+S/2;if(sx<-30||sx>W+30)return;
-  chNG=true;try{char(sx,gy+S/2,S,prog.outfit,0,.3)}finally{chNG=false}g.globalAlpha=.75;txt(G.w===0?'BEST TRY':'BEST',sx,gy-6,10,'#fff');g.globalAlpha=1}
+  chNG=true;try{char(sx,gy+S/2,S,prog.outfit,0,.3)}finally{chNG=false}g.globalAlpha=.75;txt(G.w===2?'CPU':G.w===0?'BEST TRY':'BEST',sx,gy-6,10,G.w===2?'#9cf':'#fff');g.globalAlpha=1}
 function cpBack(){const t=st.t;respawn();PW.inv=1.2;st.t=t+1;for(const c of coins)if(c.got&&c.x>cp.x)c.got=0;cn=coins.filter(c=>c.got).length;PW.cpl--;txtFx(st.x+S/2,y-14,'CHECKPOINT  •  '+PW.cpl+' LEFT','#5f8')}
 function respawn(){
   boom(st.x+S/2,y+S/2,40,true);shake=.25;sfx('crash');vib(40);
@@ -934,7 +975,7 @@ function step(dt){
   const mR=PW.mag>0?150:0;
   for(const c of coins)if(!c.got&&(Math.abs(c.x-(st.x+S/2))<26&&Math.abs(c.y-(y+S/2))<30||mR&&Math.hypot(c.x-(st.x+S/2),c.y-(y+S/2))<mR)){c.got=1;cn++;bossHit(.015);if(PW.x2>0)PW.xb+=100;boom(c.x,c.y,26);txtFx(c.x,c.y-12,PW.x2>0?'+200':'+100',PW.x2>0?'#ffe14d':undefined);sfx('coin');vib(8)}
   if(PW.bon)for(const c of C.bc)if(!c.got&&Math.abs(c.x-(st.x+S/2))<(PW.mag>0?120:30)&&Math.abs(c.y-(y+S/2))<(PW.mag>0?120:34)){c.got=1;PW.bcn++;boom(c.x,c.y,26,true);txtFx(c.x,c.y-12,'BONUS +100','#ffd23a');sfx('coin');vib(8)}
-  for(const o of HT)if(!o.seen&&st.x>o.x+o.w+10){o.seen=1;if(!prog.tips[o.hint.k]){prog.tips[o.hint.k]=1;saveP()}}
+  for(const o of HT)if(!o.seen&&st.x>o.x+o.w+10){o.seen=1;if(!SIM&&!prog.tips[o.hint.k]){prog.tips[o.hint.k]=1;saveP()}}
   if(C.boss&&bossN()>1&&!dead){const bi=PW.bi||0;if(!PW.ko&&bi<bossN()-1&&st.x>=phEnd())bossEsc();else if(PW.ko&&bi<bossN()-1&&st.t-PW.kot>(PW.esc?1.6:3))nextBoss()}
   if(PW.pb0>0&&!PW.nbS&&!dead&&st.x/C.len*100>PW.pb0){PW.nbS=1;txtFx(st.x+S/2,y-30,'NEW BEST!','#5f8')}
   if(!dead){autoCp();ghRec()}
@@ -972,8 +1013,8 @@ const BOOST=[
   {id:'qg',n:'QUICK GHOST',d:'Your ghost recharges twice as fast all run. Used up each run.',c:25,ic:'gref',col:'#b9f'},
   {id:'bb',n:'BOSS BUSTER',d:'Bosses take 30% more damage. Only used up on boss levels.',c:40,ic:'stun',col:'#c8f'}];
 const bst=()=>{const b=prog.bst&&typeof prog.bst==='object'?prog.bst:(prog.bst={});b.n=b.n||{};b.on=b.on||{};return b};
-const bOn=id=>{const b=bst();return (b.n[id]||0)>0&&b.on[id]!==false};
-const bUse=id=>{const b=bst();b.n[id]=Math.max(0,(b.n[id]||0)-1);saveP()};
+const bOn=id=>{if(SIM)return false;const b=bst();return (b.n[id]||0)>0&&b.on[id]!==false};
+const bUse=id=>{if(SIM)return;const b=bst();b.n[id]=Math.max(0,(b.n[id]||0)-1);saveP()};
 function boostStart(){PW.bl=[];if(practice||daily||mp)return;
   if(bOn('sh')){PW.sh=1;PW.bsh=1;PW.bl.push('SHIELD')}
   if(bOn('life')){PW.life=1;PW.bl.push('EXTRA LIFE')}
@@ -1462,6 +1503,7 @@ const lvKey=()=>daily?'D'+todays:'L'+lvl;
 let fbQ={r:[],st:{}},fbBusy=false,fbT=0,rpCtx=null;
 const dev=()=>({w:innerWidth,h:innerHeight,dpr:devicePixelRatio||1,touch:'ontouchstart' in window,lefty:!!prog.lefty,ua:navigator.userAgent.slice(0,140)});
 function logRun(win){
+  if(SIM)return;
   if(mp||endless)return;
   const k=lvKey(),e=fbQ.st[k]||(fbQ.st[k]={a:0,w:0,d:[],c:{}});
   e.a++;if(win)e.w++;else{e.d.push(Math.min(100,Math.floor(st.x/C.len*100)));const c=cause||'?';e.c[c]=(e.c[c]||0)+1}
@@ -1611,16 +1653,6 @@ function gate(x,c,now,seed){const top=CEIL+2,bot=GY-2,pu=.6+.4*Math.sin(now/180+
   for(const[yy,d]of[[top,1],[bot,-1]]){g.fillStyle='#2a3040';rr(x-15,d>0?yy:yy-12,30,12,4);g.fillStyle='rgb('+c+')';g.fillRect(x-9,d>0?yy+9:yy-12,18,3)}
   g.restore()}
 /* glowing portal ring: outer glow, swirling dashed inner ring, orbiting sparks */
-function portal(x,cy,rx,ry,c,now,seed,used){
-  const pu=.6+.4*Math.sin(now/180+seed);g.save();
-  const rg=g.createRadialGradient(x,cy,2,x,cy,Math.max(rx,ry));rg.addColorStop(0,'rgba('+c+',.05)');rg.addColorStop(.6,'rgba('+c+','+(.18+.1*pu)+')');rg.addColorStop(1,'rgba('+c+',0)');
-  g.fillStyle=rg;g.beginPath();g.ellipse(x,cy,rx+14,ry+10,0,0,7);g.fill();
-  g.shadowColor='rgb('+c+')';g.shadowBlur=22+10*pu;g.strokeStyle='rgb('+c+')';g.lineWidth=6;g.beginPath();g.ellipse(x,cy,rx,ry,0,0,7);g.stroke();
-  g.shadowBlur=0;g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.beginPath();g.ellipse(x,cy,rx,ry,0,0,7);g.stroke();
-  g.strokeStyle='rgba('+c+',.7)';g.lineWidth=2;g.setLineDash([14,10]);g.lineDashOffset=-now/25;g.beginPath();g.ellipse(x,cy,rx-6,ry-8,0,0,7);g.stroke();g.setLineDash([]);g.lineDashOffset=0;
-  for(let k=0;k<6;k++){const a=now/500+k*1.047;dot(x+Math.cos(a)*(rx+2),cy+Math.sin(a)*(ry+2),2.6,'#fff')}
-  g.restore();
-}
 function star(x,y,r,col){g.fillStyle=col;g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fill()}
 /* sticker-style animals: square heads, thick dark outline, big shiny eyes and a little w mouth */
 const STK=['bear','turtle','penguin2','wolf','fox2','cow','lion'];
@@ -2150,7 +2182,7 @@ function draw(){
       if(o.t==='p'||o.t==='v'){
         const sp2=o.t==='p',c=sp2?(o.m>1.3?'255,60,220':o.m>1?'80,255,140':'235,240,255'):(o.g<0?'255,154,60':'60,200,255');
         gate(sx+o.w/2,c,now,o.x);
-        const ry=(GY-CEIL)/2-6,cy=(CEIL+GY)/2,px2=sx+o.w/2;
+        const px2=sx+o.w/2;
         if(sp2){const n2=o.m>1.3?3:o.m>1?2:1,dir=o.m>1?1:-1;g.save();g.beginPath();g.rect(px2-14,CEIL+14,28,GY-CEIL-28);g.clip();
           for(let q=0;q<5;q++){const ay=CEIL+30+q*((GY-CEIL-60)/4),ph=((now/260+q*.2)%1);g.globalAlpha=.35+.65*(1-ph);
             for(let k=0;k<n2;k++){const ax=px2+1-dir*(n2-1)*3+dir*(ph*10-5)+dir*k*6;g.strokeStyle='rgb('+c+')';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(ax-dir*4,ay-6);g.lineTo(ax+dir*2,ay);g.lineTo(ax-dir*4,ay+6);g.stroke()}}
@@ -2552,7 +2584,7 @@ function loop(n){
   if(shake>0)shake-=d;
   try{
     if(state==='win'&&winT&&!prog.calm){const now=performance.now();if(now-winT<4500+(C.boss&&!PW.koR?KO_T*1000:0)&&now-winT>(C.boss&&!PW.koR?KO_T*1000:0)&&now>nextB){nextB=now+240+Math.random()*160;const sx=80+Math.random()*(W-160),sy=70+Math.random()*190;boom(st.x-160+sx,sy,34+(Math.random()*20|0),true);flash=.4;flashC=(Math.random()*360)|0;flashX=sx;flashY=sy;sfx('coin');vib(8)}}
-    mpTick(n);updFx(d);draw();rotDraw(n);
+    mpTick(n);updFx(d);draw();rotDraw(n);cpuTick();
     if(flash>0&&prog.calm)flash=0;
     if(flash>0){flash-=d*1.3;try{g.save();g.setTransform(K,0,0,K,0,0);const gr2=g.createRadialGradient(flashX,flashY,0,flashX,flashY,420);gr2.addColorStop(0,'hsla('+flashC+',100%,70%,'+Math.min(1,flash*1.2)+')');gr2.addColorStop(1,'hsla('+flashC+',100%,50%,0)');g.globalCompositeOperation='lighter';g.fillStyle=gr2;g.fillRect(0,0,W,H);g.restore()}catch(e){flash=0}}
   }catch(e){console.error(e)}
