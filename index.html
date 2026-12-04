@@ -67,7 +67,7 @@ canvas{display:block;touch-action:none;user-select:none;-webkit-tap-highlight-co
 <div id="rpFr" hidden><input id="frIn" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Friend's player name" placeholder="their player name">
 <div class="row"><button id="frGo" type="button">ADD FRIEND</button><button id="frX" class="x" type="button">CANCEL</button><span class="msg" id="frM" aria-live="polite"></span></div></div>
 <div id="rpSv" hidden><textarea id="svTx" aria-label="Save code" spellcheck="false"></textarea>
-<div class="row"><button id="svCopy" type="button">COPY</button><button id="svLoad" type="button">LOAD CODE</button><button id="svX" class="x" type="button">CLOSE</button></div><div class="row"><span class="msg" id="svM" aria-live="polite" style="margin-left:0;text-align:left"></span></div></div>
+<div class="row"><button id="svCopy" type="button">COPY</button><button id="svLoad" type="button">LOAD CODE</button><button id="svNew" type="button" hidden>NEW CODE</button><button id="svX" class="x" type="button">CLOSE</button></div><div class="row"><span class="msg" id="svM" aria-live="polite" style="margin-left:0;text-align:left"></span></div></div>
 </div></div>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
@@ -368,7 +368,7 @@ function insGo(){if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 let insSync=false;try{insSync=localStorage.getItem('hd-synced')==='1'}catch(e){}
 if(SB_CFG.url&&standalone)setTimeout(()=>{if(!prog.instR||insSync){try{localStorage.removeItem('hd-synced')}catch(e){}if(!prog.instR){prog.instR=1;prog.coins+=100;saveP()}insMode='thanks';insMsgT=performance.now()+(insSync?6500:5000)}},1500);
-let sbName=null,sbLink=null,sbDel=null,myName='',linkKey='';
+let sbRep=null,sbNew=null,sbName=null,sbLink=null,sbDel=null,myName='',linkKey='';
 async function sbInit(){
   const U=SB_CFG.url.replace(/\/$/,''),K=SB_CFG.key;let ses=null,dead=false,busy=0;
   try{ses=JSON.parse(localStorage.getItem('hd-sb'))}catch(e){}
@@ -386,10 +386,13 @@ async function sbInit(){
   const pid=await rest('POST','rpc/whoami',{});
   const doc=path=>({get:async()=>{const a=await rest('GET','docs?select=data&path=eq.'+encodeURIComponent(path));return{exists:a.length>0,data:()=>a.length?a[0].data:undefined}},
     set:async data=>{await rest('POST','docs?on_conflict=path',[{path,owner:pid,data}],up)}});
-  /* the leaderboard feed is polled every 30s while the page is visible */
+  /* the leaderboard feed is polled every 2 minutes while the page is visible */
   const db={doc,collection:name=>({onSnapshot:(cb,err)=>{let stop=false;const pull=async()=>{if(stop||document.hidden)return;try{const a=await rest('GET','docs?select=path,data&path=like.'+encodeURIComponent(name+'/*')+'&limit=1000');
-      cb({docs:a.map(r=>({id:r.path.slice(name.length+1),data:()=>r.data}))})}catch(e){err&&err(e)}};pull();const iv=setInterval(pull,30000);return()=>{stop=true;clearInterval(iv)}}})};
-  const us={id:async()=>pid,profiles:async ids=>{const a=await rest('GET','profiles?select=id,name&id=in.('+ids.map(encodeURIComponent).join(',')+')');const o={};for(const r of a)o[r.id]={name:r.name};return o}};
+      cb({docs:a.map(r=>({id:r.path.slice(name.length+1),data:()=>r.data}))})}catch(e){err&&err(e)}};pull();const iv=setInterval(pull,120000);return()=>{stop=true;clearInterval(iv)}}})};
+  /* hidden = reported by 3 players; falls back to the old query until the newer SQL has been run */
+  let hidOk=true;const us={id:async()=>pid,profiles:async ids=>{const q='&id=in.('+ids.map(encodeURIComponent).join(',')+')';let a;
+    if(hidOk)try{a=await rest('GET','profiles?select=id,name,hidden'+q)}catch(e){if(e.status===400)hidOk=false;else throw e}
+    if(!a)a=await rest('GET','profiles?select=id,name'+q);const o={};for(const r of a)o[r.id]={name:r.hidden&&r.id!==pid?'':r.name};return o}};
   /* names are insert-only: the database refuses any later change (see supabase.sql) */
   const setName=async n=>{await rest('POST','profiles',[{id:pid,name:n}],{Prefer:'return=minimal'});myName=n;names[pid]=n};
   try{const me=await rest('GET','profiles?select=name&id=eq.'+pid);if(me.length){myName=me[0].name;names[pid]=myName}}catch(e){}
@@ -398,9 +401,11 @@ async function sbInit(){
   const find=async n=>rest('GET','profiles?select=id,name&name=ilike.'+encodeURIComponent(n.replace(/[*%\\(),]/g,''))+'&limit=1');
   /* deletes everything online for this player (needs delete_my_account() from supabase.sql) */
   /* online activity stops first and in-flight saves finish, so nothing is written back after the delete */
+  const report=async id=>rest('POST','rpc/report_name',{target:id});
+  const newKey=async()=>{const k=await rest('POST','rpc/new_link_key',{});if(k)linkKey=k;return k};
   const del=async()=>{dead=true;for(let i=0;i<50&&busy>0;i++)await new Promise(r=>setTimeout(r,100));
     try{await rest('POST','rpc/delete_my_account',{},null,true)}catch(e){dead=false;throw e}ses=null};
-  return{db,us,setName,link,find,del};
+  return{db,us,setName,link,find,del,report,newKey};
 }
 /* first sign-in: the player picks a permanent leaderboard name */
 let nmOpen=false;
@@ -425,7 +430,7 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
   try{
     /* on claude.ai the page's own storage is used; anywhere else, Supabase if configured */
     if(window.claude&&claude.use){usr=await claude.use('user');dbx=await claude.use('db')}
-    else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;sbFind=sb.find;sbDel=sb.del;
+    else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;sbFind=sb.find;sbDel=sb.del;sbRep=sb.report;sbNew=sb.newKey;
       if(syncIn&&syncIn.lk&&syncIn.lk!==linkKey){try{await sbLink(syncIn.lk);location.reload();return}catch(e){}}
       if(!myName)openName()}
     if(!dbx)return;
@@ -488,7 +493,7 @@ function readCode(c){
    loads the code on its first launch, signing in as the same player. Codes older than 3 days are ignored. */
 const syncIn=(()=>{try{const u=new URLSearchParams(location.search),c=u.get('sync');if(!c)return null;
   history.replaceState(null,'',location.pathname);const t=parseInt(u.get('t')||'',36);
-  if(!standalone||!(Date.now()-t<3*864e5)||(prog.done||0)>0)return null;return readCode(c)}catch(e){return null}})();
+  if(!standalone||!(Date.now()-t<864e5)||(prog.done||0)>0)return null;return readCode(c)}catch(e){return null}})();
 const syncIOS=!!SB_CFG.url&&isIOS&&!standalone&&!inApp;
 /* iPhone: without a manifest, Add to Home Screen keeps the current address (with the code) instead of the bare start page */
 if(syncIOS){const ml=document.querySelector('link[rel=manifest]');if(ml)ml.remove()}
@@ -502,7 +507,7 @@ function openSave(){nmOpen=false;prog.bkT=Date.now();try{localStorage.setItem('h
   $('rpT').textContent='Save code';
   $('rpS').textContent=(cloudOk?'Your levels also save online, but that copy belongs to this browser: if its data is cleared, this code is how you get them back. ':'Your levels are only saved in this browser, and updates or clearing your browser can wipe them. ')+'Tap COPY and keep the code in your notes. To restore, paste a code here and tap LOAD CODE.'+(linkKey&&myName?' This code also signs you in as '+myName+' on another device, so keep it private: anyone with it can play as you.':'');
   for(const id of ['rpC','rpN','rpCp','rpNm'])$(id).hidden=true;$('rpGo').parentNode.hidden=true;$('rpSv').hidden=false;
-  $('svTx').value=saveCode();$('svM').textContent='';rpOpen=true;want=false;$('rp').classList.add('on');
+  $('svTx').value=saveCode();$('svM').textContent='';$('svNew').hidden=!(sbNew&&linkKey);rpOpen=true;want=false;$('rp').classList.add('on');
 }
 /* basic sanity limits: hides scores/times that are impossible for that level (not real anti-cheat) */
 const lim={};
@@ -527,6 +532,9 @@ function rowsFor0(v){
   /* same score: alphabetical by player name */
   ok.sort((a,b)=>b.s-a.s||nameOf(a).localeCompare(nameOf(b),undefined,{sensitivity:'base'})||a.t-b.t);return ok;
 }
+let bHit=[];
+async function repName(h){if(!sbRep||!confirm('Report the name "'+h.n+'" as offensive?\n\nNames reported by 3 players are hidden.'))return;
+  try{await sbRep(h.id);toast('Thanks — the name has been reported')}catch(e){toast(e&&e.status===404?'Reporting is not set up on the server yet':'Could not report — try again')}}
 function ensureNames(rows){
   if(!usr||!usr.profiles)return;
   const ids=rows.map(r=>r.id).filter(i=>names[i]===undefined&&!pend[i]);
@@ -535,7 +543,7 @@ function ensureNames(rows){
 }
 const nameOf=r=>names[r.id]||('Player '+r.id.slice(0,4));
 /* player rank = levels cleared on the online board; the dev team get a title next to their name */
-const STAFF={thechumbie:['DEVELOPER','#ff4d6d'],djdudeisawsone:['ADMIN','#ffa24a']};
+const STAFF={thechumbie:['DEVELOPER','#ff4d6d'],djdudeisawsone:['ADMIN','#ffa24a'],'alice kendall':['ADMIN','#ffa24a'],franki:['ADMIN','#ffa24a']};
 const RANKS=[[500,'LEGEND','#ff6bff'],[400,'GRANDMASTER','#ff7a7a'],[300,'MASTER','#ffa24a'],[200,'DIAMOND','#7df'],[100,'PLATINUM','#bfeaff'],[50,'GOLD','#ffe14d'],[25,'SILVER','#c8d0e0'],[10,'BRONZE','#d9965b'],[0,'ROOKIE','#8a9ab0']];
 const rankOf=n=>RANKS.find(r=>n>=r[0]);
 let stN={a:null,o:{}},stS={a:null,o:{}};
@@ -1079,7 +1087,7 @@ const testOK=()=>prog.test||prog.done>=50;
 /* Delete account: removes the player's name, leaderboard entries, friends link and online save. Progress on this device stays. */
 async function delAccount(){if(!sbDel)return;
   if(!confirm('Delete your HumDash account?\n\nThis permanently removes your player name, leaderboard scores and online save. Your progress on this device is kept.'))return;
-  try{await sbDel();try{localStorage.removeItem('hd-sb')}catch(e){}myName='';linkKey='';sbDel=null;sbName=null;sbLink=null;sbFind=null;dbx=null;usr=null;uid=null;cloudOk=false;lbOk=false;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
+  try{await sbDel();try{localStorage.removeItem('hd-sb')}catch(e){}myName='';linkKey='';sbDel=null;sbRep=null;sbNew=null;sbName=null;sbLink=null;sbFind=null;dbx=null;usr=null;uid=null;cloudOk=false;lbOk=false;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
   catch(e){toast(e&&e.status===404?'Account deletion is not set up on the server yet':'Could not delete — check your connection and try again')}}
 function setHit(px,py){
   if(inR(B.sbk,px,py)){state='menu';return}
@@ -1181,6 +1189,7 @@ function act(px,py){
     }
     return;
   }
+  if(state==='board'&&!k&&sbRep&&lbOk&&px>=44&&px<=716){const h=bHit.find(q=>py>=q.y-16&&py<q.y+5);if(h){repName(h);return}}
   if(state==='board'){if(!k){if(sbName&&!myName&&inR(B.bname,px,py))openName();else if(inR(B.back,px,py))state='menu';else if(inR(B.tabL,px,py))bTab('L');else if(inR(B.tabD,px,py))bTab('D');else if(inR(B.tabA,px,py))bTab('A');else if(inR(B.tabE,px,py))bTab('E');else if(!bAT&&bv&&inR(B.bv0,px,py))bvMove(-1);else if(!bAT&&bv&&inR(B.bv1,px,py))bvMove(1);else if(!bAT&&bv&&inR(B.bm10,px,py))bvJump(-1);else if(!bAT&&bv&&inR(B.bp10,px,py))bvJump(1);else if(bsN>10&&inR(B.bup,px,py))bScroll(-10);else if(bsN>10&&inR(B.bdn,px,py))bScroll(10);else if(py>124&&py<380&&px>40&&px<720)bDrag={y:py,s:bsc}}return}
   if(mp&&(state==='dead'||state==='win')){mpEndAct(k,px,py);return}
   if(state==='win'&&C.boss&&!PW.koR&&performance.now()-endAt<KO_T*1000){if(performance.now()-endAt>500){endAt-=KO_T*1000;winT-=KO_T*1000}return}
@@ -1659,6 +1668,9 @@ $('rpCopy').onclick=async()=>{
 };
 $('rpDone').onclick=closeReport;
 $('svX').onclick=closeReport;
+$('svNew').onclick=async()=>{if(!sbNew||!confirm('Make a new save code?\n\nYour old code stops working. Devices already using your account stay signed in.'))return;
+  $('svM').textContent='Making a new code...';try{await sbNew();$('svTx').value=saveCode();$('svM').textContent='New code made. Copy it — the old one no longer works.'}
+  catch(e){$('svM').textContent=e&&e.status===404?'New codes are not set up on the server yet.':'Could not make a new code — check your connection.'}};
 $('svCopy').onclick=async()=>{
   const ta=$('svTx'),t=saveCode();ta.value=t;let ok=false;
   try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
@@ -2542,6 +2554,7 @@ function draw(){
     else{const src=bv===0?load('hd-'+todays):load('hd-L'+bv);rows=src.slice(0,10).map(r=>({n:'You',s:r.s,t:r.t,w:r.w,me:true}));
       txt('Offline — showing your own runs on this device',UW/2,114,12,'#789')}
     if(!rows.length&&!(bAT==='A'&&!lbOk))txt(bAT==='E'?'No endless runs yet — clear level 50 to unlock it!':bAT?'No points yet — clear a level to get on the board!':bv===0?'No runs yet today — play the DAILY level from the menu!':'No clears yet — be the first!  (use < > for other levels)',UW/2,220,16,'#9ab');
+    bHit=rows.map((r,i)=>r.id&&!r.me?{id:r.id,n:r.n,y:146+i*22}:null).filter(Boolean);if(sbRep&&lbOk&&bHit.length)txt('tap a name to report it',UW/2,H-14,10,'#567');
     rows.forEach((r,i)=>{const yy=146+i*22,col=r.me?'#ffe14d':'#cde';g.fillStyle=r.me?'rgba(180,140,255,.28)':i%2?'rgba(180,140,255,.06)':'rgba(180,140,255,.13)';g.fillRect(44,yy-16,672,21);
       txt('#'+(r0+i+1),60,yy,15,col,'left');const nn=r.n.slice(0,18);txt(nn,110,yy,15,col,'left');nameTags(110+nameW(nn,15)+8,yy-2,r.id,r.n);txt(r.s+(bAT==='E'?'m':' pts'),bAT?560:520,yy,15,col,'right');txt(bAT==='E'?(r.t?r.t.toFixed(1)+'s':''):bAT?r.t+' levels':r.t.toFixed(1)+'s'+(r.w?' ✓':''),700,yy,15,col,'right')});
     /* your own rank stays visible when you've scrolled away from it */

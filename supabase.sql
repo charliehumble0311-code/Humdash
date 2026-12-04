@@ -139,3 +139,101 @@ begin
 end $$;
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ===== Security update (Dec 2026): run this whole block once in the Supabase SQL Editor =====
+
+-- 1+3. Leaderboard entries: max 40 KB, and anything malformed or impossible is dropped on save
+create or replace function public.lb_clean() returns trigger language plpgsql as $$
+declare k text; v jsonb; lv jsonb := '{}'; dy jsonb := '{}'; e jsonb;
+begin
+  if new.path not like 'lb/%' then return new; end if;
+  if pg_column_size(new.data) > 40000 then raise exception 'leaderboard entry too big' using errcode = '23514'; end if;
+  if jsonb_typeof(new.data->'lv') = 'object' then
+    for k, v in select * from jsonb_each(new.data->'lv') loop
+      if k ~ '^[0-9]{1,3}$' and k::int between 1 and 500
+         and jsonb_typeof(v->'s') = 'number' and jsonb_typeof(v->'t') = 'number'
+         and (v->>'s')::numeric between 0 and 200000 and (v->>'t')::numeric between 1 and 3600 then
+        lv := lv || jsonb_build_object(k, jsonb_build_object('s', v->'s', 't', v->'t'));
+      end if;
+    end loop;
+  end if;
+  if jsonb_typeof(new.data->'days') = 'object' then
+    for k, v in select * from jsonb_each(new.data->'days') loop
+      if k ~ '^\d{4}-\d{2}-\d{2}$' and jsonb_typeof(v->'s') = 'number' and jsonb_typeof(v->'t') = 'number'
+         and (v->>'s')::numeric between 0 and 200000 and (v->>'t')::numeric between 0 and 3600 then
+        dy := dy || jsonb_build_object(k, jsonb_build_object('s', v->'s', 't', v->'t', 'w', coalesce(v->'w', '0'::jsonb)));
+      end if;
+    end loop;
+  end if;
+  e := new.data->'e';
+  if not (jsonb_typeof(e) = 'object' and jsonb_typeof(e->'m') = 'number' and jsonb_typeof(e->'t') = 'number'
+          and (e->>'m')::numeric between 0 and 100000 and (e->>'t')::numeric between 0 and 36000) then e := null; end if;
+  new.data := jsonb_build_object('lv', lv, 'days', dy) || case when e is null then '{}'::jsonb else jsonb_build_object('e', e) end;
+  return new;
+end $$;
+drop trigger if exists docs_lb_clean on public.docs;
+create trigger docs_lb_clean before insert or update on public.docs for each row execute function public.lb_clean();
+
+-- 2. Names: the bad-word check also runs on the server, and names reported by 3 players are hidden
+alter table public.profiles add column if not exists hidden boolean not null default false;
+create or replace function public.name_check() returns trigger language plpgsql as $$
+declare f text := translate(regexp_replace(lower(new.name), '[^a-z0-9]', '', 'g'), '01345', 'oieas');
+begin
+  if f ~ '(fuck|shit|cunt|nigg|fag|bitch|dick|cock|pussy|whore|slut|rape|hitler|nazi|porn|sex)' or lower(new.name) ~ '^player\M' then
+    raise exception 'Please pick a different name' using errcode = '23514';
+  end if;
+  new.hidden := false;
+  return new;
+end $$;
+drop trigger if exists profiles_name_check on public.profiles;
+create trigger profiles_name_check before insert on public.profiles for each row execute function public.name_check();
+
+create table if not exists public.name_reports (
+  target    uuid not null,
+  reporter  uuid not null,
+  at        timestamptz not null default now(),
+  primary key (target, reporter)
+);
+alter table public.name_reports enable row level security;
+revoke all on public.name_reports from anon, authenticated;
+create or replace function public.report_name(target uuid) returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare me uuid := public.my_player();
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  if target = me then return; end if;
+  insert into public.name_reports(target, reporter) values (target, me) on conflict do nothing;
+  if (select count(*) from public.name_reports r where r.target = report_name.target) >= 3 then
+    update public.profiles set hidden = true where id = report_name.target;
+  end if;
+end $$;
+revoke all on function public.report_name(uuid) from public;
+grant execute on function public.report_name(uuid) to authenticated;
+-- to see reports: select p.name, count(*) from name_reports r join profiles p on p.id = r.target group by p.name order by 2 desc;
+-- to un-hide a name: update profiles set hidden = false where name = 'Their Name';
+
+-- 4. New save code: the old code stops working; devices already linked stay linked
+create or replace function public.new_link_key() returns text
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  delete from public.link_keys where player_id = public.my_player();
+  return public.link_key();
+end $$;
+revoke all on function public.new_link_key() from public;
+grant execute on function public.new_link_key() to authenticated;
+-- account deletion also clears reports made about the player
+create or replace function public.delete_my_account() returns void
+language plpgsql volatile security definer set search_path = public as $$
+declare p uuid := public.my_player(); ids uuid[];
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  select coalesce(array_agg(auth_uid), '{}') into ids from public.devices where player_id = p;
+  ids := ids || auth.uid() || p;
+  delete from public.docs where owner = p;
+  delete from public.name_reports where target = p or reporter = p;
+  delete from public.profiles where id = p;
+  delete from public.link_keys where player_id = p;
+  delete from public.devices where player_id = p or auth_uid = any(ids);
+  delete from auth.users where id = any(ids);
+end $$;
