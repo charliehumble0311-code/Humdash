@@ -9,14 +9,15 @@ HumDash
 Neon rhythm runner
 
 ## Short description (Google Play, max 80 chars)
-Jump, ghost through walls and beat the bosses in 500 neon levels.
+Jump, ghost through walls and beat the bosses across 50 neon chapters.
 
 ## Full description (both stores)
 Tap to jump. Hold to ghost. Don't blink.
 
-HumDash is a fast, neon rhythm runner with 500 levels, boss fights and a cast of animal heroes to unlock.
+HumDash is a fast, neon rhythm runner: 50 chapters, boss fights and a cast of animal heroes to unlock.
 
-• 500 LEVELS across themed worlds, from Ocean to Candy Land, getting faster as you go
+• 50 CHAPTERS through Neon City, Deep Space, Ocean, Volcano and Candy Land, getting faster as you go (500 levels in all)
+• WORLDS to unlock in the shop, from Tokyo Nights and Paris to Mars and a Black Hole
 • BOSS FIGHTS with their own styles and attacks: lightning, freeze shocks, time freeze and rock slides
 • GHOST MODE: slip through walls at just the right moment
 • FLIP GATES and GRAVITY LEVELS that turn the run upside down
