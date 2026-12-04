@@ -16,7 +16,7 @@ Tap to jump. Hold to ghost. Don't blink.
 
 HumDash is a fast, neon rhythm runner: 50 chapters, boss fights and a cast of animal heroes to unlock.
 
-• 50 CHAPTERS through Neon City, Deep Space, Ocean, Volcano and Candy Land, getting faster as you go (500 levels in all)
+• 50 CHAPTERS across 10 level worlds, from Neon City and Ocean to Haunted Woods, Cyber Grid and Sky Islands, getting faster as you go (500 levels in all)
 • WORLDS to unlock in the shop, from Tokyo Nights and Paris to Mars and a Black Hole
 • BOSS FIGHTS with their own styles and attacks: lightning, freeze shocks, time freeze and rock slides
 • GHOST MODE: slip through walls at just the right moment
