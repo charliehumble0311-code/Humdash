@@ -777,6 +777,7 @@ function finish(win){
   boom(st.x+S/2,y+S/2,win?70:90,true);if(C.boss&&win&&!PW.koR)boom(st.x+W-95-160,115,140,true);
   if(!prog.test){const T=prog.stats=prog.stats||{},ad=(k,v)=>{T[k]=(T[k]||0)+v};ad('runs',1);ad(win?'wins':'deaths',1);ad('jumps',rj);ad('ghosts',rg);ad('time',st.t);ad('dist',Math.round(st.x));if(win&&C.boss&&!practice)ad('bossW',1);T.ch=T.ch||{};const ci=ANI[prog.animal].id;T.ch[ci]=(T.ch[ci]||0)+1;T.bestStreak=Math.max(T.bestStreak||0,prog.streak||0)}
   if(!win)shake=.45;sfx(win?'win':'crash');vib(win?30:70);if(win){winT=performance.now();nextB=0}
+  if(daily&&!mp)remindAsk();
   if(practice){rankTxt='Practice run — not ranked';return}
   if(prog.test){rankTxt='Test mode — not ranked, no coins';return}
   /* every level reward pays once: replays only pay for beating your best (tokens, rating, flag) */
@@ -2719,6 +2720,15 @@ function loop(n){
 }
 document.getElementById('rotX').onclick=()=>{rotSkip=true;fit()};
 if(APP)setTimeout(adInit,1500);
+/* daily reminder (apps only): after the first daily run we ask once; then the next 3 days get one 6pm nudge each, skipping days already played */
+const LNP=()=>APP&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+async function remindSet(){const LN=LNP();if(!LN||!prog.remAsk)return;try{
+  if((await LN.checkPermissions()).display!=='granted')return;await LN.cancel({notifications:[{id:701},{id:702},{id:703}]});
+  const now=new Date(),sk=streakNow(),n=[];for(let d=0;d<3;d++){const at=new Date(now);at.setDate(at.getDate()+d);at.setHours(18,0,0,0);if(at<=now||d===0&&prog.dd===todays)continue;
+    n.push({id:701+d,title:'HumDash',body:sk>0&&d<=1?'Your daily run is ready. Keep your '+sk+'-day streak going!':'Your daily run is ready. New level, new leaderboard!',schedule:{at,allowWhileIdle:true}})}
+  if(n.length)await LN.schedule({notifications:n})}catch(e){}}
+async function remindAsk(){const LN=LNP();if(!LN||prog.remAsk)return;prog.remAsk=1;saveP();try{await LN.requestPermissions()}catch(e){}remindSet()}
+if(APP){setTimeout(remindSet,3000);addEventListener('visibilitychange',()=>{if(document.hidden)remindSet()})}
 fit();
 requestAnimationFrame(loop);
 </script></body></html>
