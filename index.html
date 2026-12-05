@@ -410,9 +410,23 @@ async function sbInit(){
   const pid=await rest('POST','rpc/whoami',{});
   const doc=path=>({get:async()=>{const a=await rest('GET','docs?select=data&path=eq.'+encodeURIComponent(path));return{exists:a.length>0,data:()=>a.length?a[0].data:undefined}},
     set:async data=>{await rest('POST','docs?on_conflict=path',[{path,owner:pid,data}],up)}});
-  /* the leaderboard feed: every 15 s while the leaderboard is open, every 90 s otherwise, right away when it opens or the page comes back */
-  const db={doc,collection:name=>({onSnapshot:(cb,err)=>{let stop=false,last=0,inF=false;const pull=async f=>{const now=Date.now();if(stop||document.hidden||inF||now-last<(f?3000:state==='board'?15000:90000))return;last=now;inF=true;try{const a=await rest('GET','docs?select=path,data&path=like.'+encodeURIComponent(name+'/*')+'&limit=1000');
-      cb({docs:a.map(r=>({id:r.path.slice(name.length+1),data:()=>r.data}))})}catch(e){err&&err(e)}finally{inF=false}};pull(true);const iv=setInterval(()=>pull(),5000),vis=()=>pull(true);document.addEventListener('visibilitychange',vis);lbPull=()=>pull(true);
+  /* the leaderboard feed: every 15 s while the leaderboard is open, every 90 s otherwise, right away when it opens or the page comes back.
+     Only rows changed since the last pull are downloaded; the rest are kept on the device (hd-lbc). A full reload happens once a day
+     so deleted players drop off */
+  const db={doc,collection:name=>({onSnapshot:(cb,err)=>{let stop=false,last=0,inF=false,ck='hd-lbc-'+name,C0=null;
+      try{C0=JSON.parse(localStorage.getItem(ck))}catch(e){}
+      let M=C0&&C0.m&&typeof C0.m==='object'?C0.m:{},since=C0&&C0.s||'',full=C0&&C0.f||0;
+      const emit=()=>cb({docs:Object.keys(M).map(id=>({id,data:()=>M[id]}))});if(since)emit();
+      const pull=async f=>{const now=Date.now();if(stop||document.hidden||inF||now-last<(f?3000:state==='board'?15000:90000))return;last=now;inF=true;
+        try{const all=!since||now-full>864e5,q='docs?select=path,data,updated_at&path=like.'+encodeURIComponent(name+'/*')+'&order=updated_at.asc&limit=1000';
+          let a=[],from=all?'':new Date(Date.parse(since)-5000).toISOString();
+          for(let k=0;k<20;k++){const r=await rest('GET',q+(from?'&updated_at=gt.'+encodeURIComponent(from):''));a=a.concat(r);if(r.length<1000)break;from=r[r.length-1].updated_at}
+          if(all){M={};full=now}
+          for(const r of a){M[r.path.slice(name.length+1)]=r.data;if(!since||r.updated_at>since)since=r.updated_at}
+          if(!since)since=new Date(0).toISOString();
+          try{localStorage.setItem(ck,JSON.stringify({m:M,s:since,f:full}))}catch(e){}
+          if(all||a.length||!C0)emit();C0=1}catch(e){err&&err(e)}finally{inF=false}};
+      pull(true);const iv=setInterval(()=>pull(),5000),vis=()=>pull(true);document.addEventListener('visibilitychange',vis);lbPull=()=>pull(true);
       return()=>{stop=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis);lbPull=()=>{}}}})};
   /* hidden = reported by 3 players; falls back to the old query until the newer SQL has been run */
   let hidOk=true;const us={id:async()=>pid,profiles:async ids=>{const q='&id=in.('+ids.map(encodeURIComponent).join(',')+')';let a;
