@@ -1462,10 +1462,10 @@ const starMiss=()=>{let n=0;for(let L=1;L<=Math.min(prog.done,NL);L++)if((prog.s
 function nextStar(){const N=prog.done;for(let k=1;k<=N;k++){const L=(lvl-1+k)%N+1;const n=prog.stars[L]||0;if(n<3){lvl=L;sfx('click');toast('Level '+L+' has '+n+' of 3 stars — tap PLAY to get the rest!');return}}toast('Every cleared level has 3 stars!')}
 /* ---------- app store builds: rewarded ads, a rare between-runs ad and a one-off REMOVE ADS purchase ----------
    Only inside the iPhone / Android app (Capacitor). The website never loads or shows ads.
-   Before release: put your own AdMob ids in ADCFG and set test:false (these are Google's public test ids). */
+   Real AdMob ids are in; test:true keeps Google's test ads until the store release (then set test:false). */
 const ADCFG={test:true,noAds:'humdash_remove_ads',
-  android:{rew:'ca-app-pub-3940256099942544/5224354917',int:'ca-app-pub-3940256099942544/1033173712'},
-  ios:{rew:'ca-app-pub-3940256099942544/1712485313',int:'ca-app-pub-3940256099942544/4411468910'}};
+  android:{rew:'ca-app-pub-3667218584614295/7902303956',int:'ca-app-pub-3667218584614295/4196982337'},
+  ios:{rew:'ca-app-pub-3667218584614295/2377293345',int:'ca-app-pub-3667218584614295/3931269352'}};
 const APP=(()=>{try{return!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}})(),
   PLAT=APP?Capacitor.getPlatform():'web',adsOn=()=>APP||!!window.HD_ADS_MOCK;
 let adReady=false,adBusy=false,adLast=performance.now(),adRuns=0,iapPrice='';
