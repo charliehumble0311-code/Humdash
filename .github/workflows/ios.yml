@@ -31,6 +31,7 @@ jobs:
       - name: Test build (no Apple secrets yet)
         if: env.KEY_P8 == ''
         run: |
+          set -o pipefail
           echo "::warning::Apple secrets not set: building without signing, nothing is uploaded"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO archive | tail -40
