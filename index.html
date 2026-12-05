@@ -70,7 +70,7 @@ canvas{display:block;touch-action:none;user-select:none;-webkit-tap-highlight-co
 <div class="row"><button id="svCopy" type="button">COPY</button><button id="svLoad" type="button">LOAD CODE</button><button id="svNew" type="button" hidden>NEW CODE</button><button id="svX" class="x" type="button">CLOSE</button></div><div class="row"><span class="msg" id="svM" aria-live="polite" style="margin-left:0;text-align:left"></span></div></div>
 </div></div>
 <script>
-const cv=document.getElementById('c'),g=cv.getContext('2d');
+const cv=document.getElementById('c');let g=cv.getContext('2d');
 let K=1,rotSkip=false,IL=0,IR=0,IB=0;
 let ambOn=false,ambF=0,ambG=null;
 function ambDraw(){if(!ambOn||(ambF++&7))return;try{if(!ambG)ambG=document.getElementById('amb').getContext('2d');ambG.drawImage(cv,0,0,40,30)}catch(e){}}
@@ -941,7 +941,11 @@ function cpuTick(){
 function ghRec(){if(SIM||!ghOK())return;const i=Math.floor(st.t*10);PW.gr=PW.gr||[];while(PW.gr.length/2<=i)PW.gr.push(Math.round(st.x),Math.round(y))}
 function ghDraw(cx){const G=PW.gh;if(!G||state!=='run'&&state!=='pause')return;const p=G.p,n=p.length/2,f=st.t*10,i=Math.floor(f);if(i>=n-1)return;
   const a=f-i,gx=p[i*2]+(p[i*2+2]-p[i*2])*a,gy=p[i*2+1]+(p[i*2+3]-p[i*2+1])*a,sx=gx-cx+S/2;if(sx<-30||sx>W+30)return;
-  chNG=true;try{char(sx,gy+S/2,S,prog.outfit,0,.15)}finally{chNG=false}g.globalAlpha=1}
+  const og=g,d=og.getTransform().a||1,B=S*3,px=Math.ceil(B*d);if(ghC.width!==px){ghC.width=ghC.height=px}
+  /* draw the whole character solid on its own layer, then fade it as one image so overlapping parts don't stack up */
+  try{g=ghX;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,B,B);char(B/2,B/2,S,prog.outfit,0,1)}finally{g=og}
+  g.globalAlpha=.15;g.drawImage(ghC,sx-B/2,gy+S/2-B/2,B,B);g.globalAlpha=1}
+const ghC=document.createElement('canvas'),ghX=ghC.getContext('2d');
 function cpBack(){const t=st.t;respawn();PW.inv=1.2;st.t=t+1;for(const c of coins)if(c.got&&c.x>cp.x)c.got=0;cn=coins.filter(c=>c.got).length;PW.cpl--;txtFx(st.x+S/2,y-14,'CHECKPOINT  •  '+PW.cpl+' LEFT','#5f8')}
 function respawn(){
   boom(st.x+S/2,y+S/2,40,true);shake=.25;sfx('crash');vib(40);
