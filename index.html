@@ -487,7 +487,9 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
 })();
 /* cloud save: each player's own private doc (data/users/<id>/hd). Works for anyone allowed to save data on this page;
    everyone else keeps the on-device save plus the SAVE CODE in settings */
-let cloudOk=false,cloudBusy=false,cloudT=0,cloudSeen=null;
+let cloudOk=false,cloudBusy=false,cloudT=0,cloudSeen=null,cloudFail=0;
+/* a failed sync (no signal, app sent to the background mid-save) tries again later, waiting longer each time (15s up to 5 min) */
+const cloudWait=()=>Math.min(300000,15000*Math.pow(2,Math.min(5,cloudFail++)));
 async function cloudInit(){
   if(!dbx||!uid)return;
   try{
@@ -495,8 +497,8 @@ async function cloudInit(){
     const o=x&&x.p?JSON.parse(x.p):null;cloudSeen=x?x.ts:null;
     if(o&&typeof o.done==='number')mergeProg(o);else if(!prog.cl){prog.cl={[devId]:{e:prog.coins||0,s:0}};prog.cn0=prog.coins||0}
     try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}
-    cloudOk=true;cloudPush();
-  }catch(e){cloudOk=false}
+    cloudOk=true;cloudFail=0;cloudPush();
+  }catch(e){cloudOk=false;if(dbx&&uid)setTimeout(cloudInit,cloudWait())}
 }
 function cloudQ(){if(!cloudOk)return;clearTimeout(cloudT);cloudT=setTimeout(cloudPush,2500)}
 async function cloudPush(){
@@ -508,7 +510,7 @@ async function cloudPush(){
   try{const ref=dbx.doc('data/users/'+uid+'/hd'),t=await ref.ts();
     if(t!==null&&t!==cloudSeen){const sn=await ref.get(),x=sn.exists?(sn.data()||{}):null,o=x&&x.p?JSON.parse(x.p):null;
       if(o&&typeof o.done==='number'){mergeProg(o);try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}else coinNote()}else coinNote();
-    const ts=prog.ts||Date.now();await ref.set({p:JSON.stringify(progPart()),ts});cloudSeen=ts}catch(e){cloudOk=false}
+    const ts=prog.ts||Date.now();await ref.set({p:JSON.stringify(progPart()),ts});cloudSeen=ts;cloudFail=0}catch(e){clearTimeout(cloudT);cloudT=setTimeout(cloudPush,cloudWait())}
   cloudBusy=false;
 }
 /* save code: works everywhere, copy it and paste it back on any device/browser */
@@ -615,7 +617,7 @@ const bvMove=d=>{if(bv)bv=(bv-1+d+NL)%NL+1};
 let bvL=1,bAT=false;const bvJump=d=>{if(!bv)return;bv=d>0?(bv>=NL?10:Math.min(NL,Math.floor(bv/10)*10+10)):(bv<=10?NL:Math.ceil(bv/10)*10-10)};
 const bTab=t=>{if(t==='A'||t==='E'){if(bv)bvL=bv;bAT=t;return}bAT=false;if(t==='D'){if(bv)bvL=bv;bv=0}else if(!bv)bv=bvL||boardStart()};
 async function submitLB(kind,v,s,t,w){
-  if(!dbx||!uid||lbBusy)return;lbBusy=true;
+  if(!dbx||!uid)return;for(let i=0;i<50&&lbBusy;i++)await new Promise(r=>setTimeout(r,100));lbBusy=true;
   try{
     const ref=dbx.doc('lb/'+uid),sn=await ref.get(),x=sn.exists?(sn.data()||{}):{},days=Object.assign({},x.days||{}),lv=Object.assign({},x.lv||{});
     let ch=false;
@@ -950,7 +952,7 @@ function cpBack(){const t=st.t;respawn();PW.inv=1.2;st.t=t+1;for(const c of coin
 function respawn(){
   boom(st.x+S/2,y+S/2,40,true);shake=.25;sfx('crash');vib(40);
   const q=cp||{x:0,t:0,y:GY-S,vy:0,onG:true,gt:0,cd:0,jl:1,gr:1};
-  st.x=q.x;st.t=q.t;y=q.y;vy=q.vy;onG=q.onG;djl=0;gt=q.gt;cd=q.cd;jl=q.jl;gr=q.gr;buf=0;HZ=[];lt=2;mt=2;kt=2;PW.dash=0;PW.inv=0;PW.slow=0;
+  st.x=q.x;st.t=q.t;y=q.y;vy=q.vy;onG=q.onG;djl=0;gt=q.gt;cd=q.cd;jl=q.jl;gr=q.gr;buf=0;HZ=[];lt=2;mt=2;kt=2;PW.dash=0;PW.inv=0;PW.slow=0;PW.cdK=0;
   for(const o of obs)if(o.t==='v'||o.t==='p'||o.pu)o.u=o.x<q.x;
   PW.mini=0;
   musicStart();
@@ -1120,7 +1122,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[620,22,160,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[222,22,92,34],tabD:[318,22,84,34],tabA:[406,22,104,34],tabE:[514,22,100,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[190,86,200,44],prst:[410,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabC:[116,18,128,36],tabS:[248,18,84,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],wDet:[16,16,104,30],wMenu:[UW/2-262,384,142,40],wShr:[UW/2+120,384,142,40],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],wDet:[16,16,104,30],wMenu:[UW/2-262,384,142,40],wShr:[UW/2+120,384,142,40],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],priv:[480,404,116,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 /* round thumb buttons near the bottom corners (the whole screen side is still the touch area) */
 const btnC=right=>[right?W-48-IR:48+IL,H-52-Math.min(IB,10),32],jumpC=()=>btnC(prog.lefty),ghostC=()=>btnC(!prog.lefty);
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -1149,6 +1151,7 @@ function setHit(px,py){
   if(inR(B.svc,px,py)){openSave();sfx('click');return}
   if(adsOn()&&inR(B.noAd,px,py)){if(!prog.noAds)iapBuy();return}
   if(adsOn()&&inR(B.rstP,px,py)){iapRestore();return}
+  if(privReq&&inR(B.priv,px,py)){privOpen();return}
   if(sbDel&&inR(B.delA,px,py)){delAccount();return}
   if(inR(tglR(SY.snd),px,py))toggleMute();
   else if(volHit(SY.mus,'musV',px,py)||volHit(SY.sfx,'sfxV',px,py)){}
@@ -1478,7 +1481,7 @@ const ADCFG={test:true,noAds:'humdash_remove_ads',
   ios:{rew:'ca-app-pub-3667218584614295/2377293345',int:'ca-app-pub-3667218584614295/3931269352'}};
 const APP=(()=>{try{return!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}})(),
   PLAT=APP?Capacitor.getPlatform():'web',adsOn=()=>APP||!!window.HD_ADS_MOCK;
-let adReady=false,adBusy=false,adLast=performance.now(),adRuns=0,iapPrice='';
+let privReq=false,adReady=false,adBusy=false,adLast=performance.now(),adRuns=0,iapPrice='';
 /* iPhone tracking question: asked after the first cleared level instead of on the first launch */
 function attAsk(){if(!APP||PLAT!=='ios'||prog.attAsk||(prog.done||0)<1)return;prog.attAsk=1;saveP();
   setTimeout(async()=>{try{const A=Capacitor.Plugins.AdMob,t=await A.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}},1800)}
@@ -1486,12 +1489,14 @@ function attAsk(){if(!APP||PLAT!=='ios'||prog.attAsk||(prog.done||0)<1)return;pr
 function rateAsk(){if(!APP||(prog.done||0)<5||(prog.rvN||0)>=3||Date.now()-(prog.rvAt||0)<120*864e5)return;prog.rvN=(prog.rvN||0)+1;prog.rvAt=Date.now();saveP();
   setTimeout(()=>{try{Capacitor.Plugins.InAppReview.requestReview().catch(()=>{})}catch(e){}},2500)}
 async function adInit(){if(!APP)return;try{const A=Capacitor.Plugins.AdMob;
-    try{const ci=await A.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await A.showConsentForm()}catch(e){}
+    try{const ci=await A.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await A.showConsentForm();privReq=!!ci&&ci.privacyOptionsRequirementStatus==='REQUIRED'}catch(e){}
     await A.initialize({initializeForTesting:ADCFG.test});adReady=true}catch(e){console.error(e)}
   try{if(!window.CdvPurchase)return;const{store,ProductType,Platform}=CdvPurchase,pf=PLAT==='ios'?Platform.APPLE_APPSTORE:Platform.GOOGLE_PLAY;
     store.register([{id:ADCFG.noAds,type:ProductType.NON_CONSUMABLE,platform:pf}]);
     store.when().approved(t=>t.verify()).verified(r=>r.finish()).productUpdated(p=>{if(p.id!==ADCFG.noAds)return;iapPrice=p.pricing?p.pricing.price:'';if(p.owned)noAdsOn()});
     await store.initialize([pf]);if(store.owned(ADCFG.noAds))noAdsOn()}catch(e){console.error(e)}}
+/* players in the UK/EU (and US states with privacy laws) can change their ad choices any time: SETTINGS > AD PRIVACY */
+async function privOpen(){try{await Capacitor.Plugins.AdMob.showPrivacyOptionsForm()}catch(e){toast('Ad privacy settings are not available right now')}}
 function noAdsOn(){if(!prog.noAds){prog.noAds=1;saveP();toast('Ads removed — thank you for supporting HumDash!')}}
 /* the game's music pauses while an ad plays */
 async function adPlay(f){if(adBusy)return false;adBusy=true;try{if(AC)AC.suspend()}catch(e){}
@@ -2496,7 +2501,7 @@ function draw(){
       g.lineWidth=4;g.strokeStyle='rgba(51,68,85,.8)';g.beginPath();g.arc(x,y,r+5,0,7);g.stroke();
       if(jl>0){const f=air&&djl>0?1-djl/DJD:1;g.strokeStyle=ready?'#ffe14d':'#9ab';g.beginPath();g.arc(x,y,r+5,-Math.PI/2,-Math.PI/2+f*6.283);g.stroke()}
       txt('JUMP',x,y+3,13,'#fff');txt('2x',x,y+15,9,jl>0?(ready?'#ffe14d':'#9ab'):'#567')}
-    if(ghOn()){const [x,y,r]=ghostC(),gc=PW.gc||0,cw=cd>0&&!gc,f=gt>0?gt/GT:cd>0?1-cd/CD:1,col=gt>0?'#c8f':cw?'#a5a':'#f3d';
+    if(ghOn()){const [x,y,r]=ghostC(),gc=PW.gc||0,cw=cd>0&&!gc,f=gt>0?gt/GT:cd>0?1-cd/(CD*(PW.qg?.5:1)):1,col=gt>0?'#c8f':cw?'#a5a':'#f3d';
       g.fillStyle=gt>0?'rgba(200,136,255,.38)':cw?'rgba(255,60,220,.08)':'rgba(255,60,220,.22)';g.beginPath();g.arc(x,y,r,0,7);g.fill();
       g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
       g.lineWidth=4;g.strokeStyle='rgba(51,68,85,.8)';g.beginPath();g.arc(x,y,r+5,0,7);g.stroke();
@@ -2670,7 +2675,7 @@ function draw(){
     tglRow(SY.qr,'Crash screen',prog.qr!==false,'SHORT','FULL RESULTS');
     if(testOK()){tglRow(SY.test,'Test mode',prog.test,'ON — ALL LEVELS','OFF');
     txt('play any level',640,SY.test+12,11,'#789','left');txt('unranked, no coins',640,SY.test+26,11,'#789','left')}
-    btnR(B.sbk,'BACK','#7df',18);if(adsOn()){btnR(B.noAd,prog.noAds?'ADS REMOVED ✓':'REMOVE ADS'+(iapPrice?' '+iapPrice:''),prog.noAds?'#5f8':'#ffe14d',13);btnR(B.rstP,'RESTORE','#9ab',12)}
+    btnR(B.sbk,'BACK','#7df',18);if(adsOn()){btnR(B.noAd,prog.noAds?'ADS REMOVED ✓':'REMOVE ADS'+(iapPrice?' '+iapPrice:''),prog.noAds?'#5f8':'#ffe14d',13);btnR(B.rstP,'RESTORE','#9ab',12)}if(privReq)btnR(B.priv,'AD PRIVACY','#9ab',11);
     if(sbDel)btnR(B.delA,'DELETE ACCOUNT','#ff6b81',11);{const r=B.svc;g.fillStyle='rgba(95,255,136,.12)';g.fillRect(r[0],r[1],r[2],r[3]);btnR(r,'SAVE / RESTORE','#5f8',15);txt('back up your progress →',r[0]-12,r[1]+25,11,'#9ab','right')}
   }else if(state==='ach'){
     {const sg=g.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#141a36');sg.addColorStop(1,'#070a18');g.fillStyle=sg;g.fillRect(-OX,0,W,H);g.fillStyle='rgba(255,255,255,.04)';g.fillRect(-OX,0,W,58)}
