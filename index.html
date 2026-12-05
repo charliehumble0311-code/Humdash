@@ -408,17 +408,17 @@ async function sbInit(){
   await tok();
   /* the player id can differ from this device's login id once the device is linked through a save code */
   const pid=await rest('POST','rpc/whoami',{});
-  const doc=path=>({get:async()=>{const a=await rest('GET','docs?select=data&path=eq.'+encodeURIComponent(path));return{exists:a.length>0,data:()=>a.length?a[0].data:undefined}},
+  const doc=path=>({ts:async()=>{const a=await rest('GET','docs?select=ts:data->ts&path=eq.'+encodeURIComponent(path));return a.length?a[0].ts:null},get:async()=>{const a=await rest('GET','docs?select=data&path=eq.'+encodeURIComponent(path));return{exists:a.length>0,data:()=>a.length?a[0].data:undefined}},
     set:async data=>{await rest('POST','docs?on_conflict=path',[{path,owner:pid,data}],up)}});
   /* the leaderboard feed: every 15 s while the leaderboard is open, every 90 s otherwise, right away when it opens or the page comes back.
-     Only rows changed since the last pull are downloaded; the rest are kept on the device (hd-lbc). A full reload happens once a day
+     Only rows changed since the last pull are downloaded; the rest are kept on the device (hd-lbc). A full reload happens once a week
      so deleted players drop off */
   const db={doc,collection:name=>({onSnapshot:(cb,err)=>{let stop=false,last=0,inF=false,ck='hd-lbc-'+name,C0=null;
       try{C0=JSON.parse(localStorage.getItem(ck))}catch(e){}
       let M=C0&&C0.m&&typeof C0.m==='object'?C0.m:{},since=C0&&C0.s||'',full=C0&&C0.f||0;
       const emit=()=>cb({docs:Object.keys(M).map(id=>({id,data:()=>M[id]}))});if(since)emit();
       const pull=async f=>{const now=Date.now();if(stop||document.hidden||inF||now-last<(f?3000:state==='board'?15000:90000))return;last=now;inF=true;
-        try{const all=!since||now-full>864e5,q='docs?select=path,data,updated_at&path=like.'+encodeURIComponent(name+'/*')+'&order=updated_at.asc&limit=1000';
+        try{const all=!since||now-full>7*864e5,q='docs?select=path,data,updated_at&path=like.'+encodeURIComponent(name+'/*')+'&order=updated_at.asc&limit=1000';
           let a=[],from=all?'':new Date(Date.parse(since)-5000).toISOString();
           for(let k=0;k<20;k++){const r=await rest('GET',q+(from?'&updated_at=gt.'+encodeURIComponent(from):''));a=a.concat(r);if(r.length<1000)break;from=r[r.length-1].updated_at}
           if(all){M={};full=now}
@@ -485,12 +485,12 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
 })();
 /* cloud save: each player's own private doc (data/users/<id>/hd). Works for anyone allowed to save data on this page;
    everyone else keeps the on-device save plus the SAVE CODE in settings */
-let cloudOk=false,cloudBusy=false,cloudT=0;
+let cloudOk=false,cloudBusy=false,cloudT=0,cloudSeen=null;
 async function cloudInit(){
   if(!dbx||!uid)return;
   try{
     const sn=await dbx.doc('data/users/'+uid+'/hd').get(),x=sn.exists?(sn.data()||{}):null;
-    const o=x&&x.p?JSON.parse(x.p):null;
+    const o=x&&x.p?JSON.parse(x.p):null;cloudSeen=x?x.ts:null;
     if(o&&typeof o.done==='number')mergeProg(o);else if(!prog.cl){prog.cl={[devId]:{e:prog.coins||0,s:0}};prog.cn0=prog.coins||0}
     try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}
     cloudOk=true;cloudPush();
@@ -501,10 +501,12 @@ async function cloudPush(){
   clearTimeout(cloudT);if(!cloudOk||!dbx||!uid)return;
   if(cloudBusy){cloudT=setTimeout(cloudPush,1500);return}
   cloudBusy=true;
-  /* read, merge, write: another device may have saved since this one last looked */
-  try{const ref=dbx.doc('data/users/'+uid+'/hd'),sn=await ref.get(),x=sn.exists?(sn.data()||{}):null,o=x&&x.p?JSON.parse(x.p):null;
-    if(o&&typeof o.done==='number'){mergeProg(o);try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}else coinNote();
-    await ref.set({p:JSON.stringify(progPart()),ts:prog.ts||Date.now()})}catch(e){cloudOk=false}
+  /* read, merge, write: another device may have saved since this one last looked. Only the tiny save time is checked first;
+     the whole online save is downloaded only when it changed since this device last wrote or read it */
+  try{const ref=dbx.doc('data/users/'+uid+'/hd'),t=await ref.ts();
+    if(t!==null&&t!==cloudSeen){const sn=await ref.get(),x=sn.exists?(sn.data()||{}):null,o=x&&x.p?JSON.parse(x.p):null;
+      if(o&&typeof o.done==='number'){mergeProg(o);try{localStorage.setItem('hd-prog',JSON.stringify(prog))}catch(e){}}else coinNote()}else coinNote();
+    const ts=prog.ts||Date.now();await ref.set({p:JSON.stringify(progPart()),ts});cloudSeen=ts}catch(e){cloudOk=false}
   cloudBusy=false;
 }
 /* save code: works everywhere, copy it and paste it back on any device/browser */
