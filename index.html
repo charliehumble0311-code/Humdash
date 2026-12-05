@@ -698,7 +698,7 @@ function gen(){
       const CAP={shield:1,stun:1,key:1,mag:1,slow:1};el=el.filter(k=>(pcn[k]||0)<(CAP[k]||2));
       if(el.length&&r2()<(C.boss?.2:.14)){const k=keyOK&&r2()<.45?'key':el[Math.floor(r2()*el.length)],gx=(gA+x)/2-16;if(k==='key')keyOK=false;pcn[k]=(pcn[k]||0)+1;ptot++;
         const q={t:'pu',k,x:gx,w:32,oy:cy(k==='key'?GY-175:r2()<.4?GY-105:GY-52),pu:1};
-        hintOnce(q,k,{shield:'SHIELD! Saves you from one hit',refl:'REFLECTOR! The next boss laser bounces back at the boss',stun:'STUN ORB! Stops the boss attacking for 3 seconds',gref:'GHOST REFILL! Instantly recharges GHOST',glide:'FEATHER! Fall slowly for 3 seconds',x2:'DOUBLE POINTS! Points count x2 for 5 seconds',mini:'SHRINK POTION! You go tiny for 6 seconds - easier to dodge',slow:'SLOW-MO CLOCK! Everything slows down for 2 seconds',mag:'MAGNET! Pulls in coins for 5 seconds',key:'BONUS KEY! Opens a secret bonus room after the flag'}[k]);o.push(q)}}
+        hintOnce(q,k,{shield:'SHIELD! Saves you from one hit',refl:'REFLECTOR! The next boss laser bounces back at the boss',stun:'STUN ORB! Stops the boss attacking for 3 seconds',gref:'GHOST CHARGE! Stores an extra GHOST you can use even while it recharges',glide:'FEATHER! Fall slowly for 3 seconds',x2:'DOUBLE POINTS! Points count x2 for 5 seconds',mini:'SHRINK POTION! You go tiny for 6 seconds - easier to dodge',slow:'SLOW-MO CLOCK! Everything slows down for 2 seconds',mag:'MAGNET! Pulls in coins for 5 seconds',key:'BONUS KEY! Opens a secret bonus room after the flag'}[k]);o.push(q)}}
   }
   o.sort((a,b)=>a.x-b.x);
   C.bc=[];if(o.some(q=>q.k==='key'))for(let i=0;i<14;i++)C.bc.push({x:C.len+260+i*80,y:GY-60-Math.abs(Math.sin(i*.6))*120});
@@ -941,7 +941,7 @@ function cpuTick(){
 function ghRec(){if(SIM||!ghOK())return;const i=Math.floor(st.t*10);PW.gr=PW.gr||[];while(PW.gr.length/2<=i)PW.gr.push(Math.round(st.x),Math.round(y))}
 function ghDraw(cx){const G=PW.gh;if(!G||state!=='run'&&state!=='pause')return;const p=G.p,n=p.length/2,f=st.t*10,i=Math.floor(f);if(i>=n-1)return;
   const a=f-i,gx=p[i*2]+(p[i*2+2]-p[i*2])*a,gy=p[i*2+1]+(p[i*2+3]-p[i*2+1])*a,sx=gx-cx+S/2;if(sx<-30||sx>W+30)return;
-  chNG=true;try{char(sx,gy+S/2,S,prog.outfit,0,.3)}finally{chNG=false}g.globalAlpha=.75;txt(G.w===2?'CPU':G.w===0?'BEST TRY':'BEST',sx,gy-6,10,G.w===2?'#9cf':'#fff');g.globalAlpha=1}
+  chNG=true;try{char(sx,gy+S/2,S,prog.outfit,0,.15)}finally{chNG=false}g.globalAlpha=1}
 function cpBack(){const t=st.t;respawn();PW.inv=1.2;st.t=t+1;for(const c of coins)if(c.got&&c.x>cp.x)c.got=0;cn=coins.filter(c=>c.got).length;PW.cpl--;txtFx(st.x+S/2,y-14,'CHECKPOINT  •  '+PW.cpl+' LEFT','#5f8')}
 function respawn(){
   boom(st.x+S/2,y+S/2,40,true);shake=.25;sfx('crash');vib(40);
@@ -957,7 +957,7 @@ function step(dt){
   const tfz=HZ.length&&HZ.some(h=>h.k==='t'&&h.a>.6&&h.a<2);
   st.t+=dt;const sp=spAt(st.x)*(tfz?.5:1);st.x+=sp*dt*(PW.dash>0?1.7:1);
   st.tr+=dt;if(st.tr>.025&&fx.length<500&&prog.trail!=='none'){st.tr=0;fx.push({k:0,x:st.x+4,y:y+S/2+(Math.random()-.5)*S*.7,vx:-50,vy:(Math.random()-.5)*50,g:0,life:.4,max:.4,col:trailCol(),sz:3+Math.random()*2},trailX())}
-  if(gt>0){gt-=dt;if(gt<=0){gt=0;cd=CD*(PW.qg?.5:1)}}else if(cd>0)cd=Math.max(0,cd-dt);
+  if(gt>0){gt-=dt;if(gt<=0){gt=0;cd=PW.cdK>0?PW.cdK:CD*(PW.qg?.5:1);PW.cdK=0}}else if(cd>0)cd=Math.max(0,cd-dt);
   if(onG)jl=1;if(buf>0)buf-=dt;if(djl>0){djl-=dt;if(buf>0&&!onG)buf=Math.max(buf,djl+.02)}
   if(PW.dash>0)buf=0;
   if(buf>0&&!onG)for(const o of obs){if(o.x>st.x+S+40)break;if(o.t==='orb'&&!o.u&&Math.abs(o.x+18-(st.x+S/2))<36&&Math.abs(o.oy-(y+S/2))<38){o.u=1;vy=-820*gr;buf=0;jl=1;djl=DJD;rj++;boom(o.x+18,o.oy,22,true);sfx('dj');vib(12);break}}
@@ -1076,9 +1076,9 @@ const LZ=ty=>ty?.55:.3;
 function bossAtks(c){const a=[];if(c.lasers)a.push('atk_l');if(c.dbl)a.push('atk_dl');if(c.meteors)a.push('atk_m');for(const k of c.sk)a.push('atk_'+k);return a}
 const bossCache={};
 function bossAtksAt(n){if(bossCache[n])return bossCache[n];const sl=lvl,sd=daily;lvl=n;daily=false;const c=cfg();lvl=sl;daily=sd;return bossCache[n]=bossAtks(c)}
-const PU_SHORT={pad:'Launches you over spike fields',orb:'Tap in the bubble for an extra jump',dash:'Jump in to zoom forward',mini:'Go tiny for 6s',shield:'Saves you from one hit',gref:'Recharges GHOST instantly',glide:'Fall slowly for 3s',x2:'Double points for 5s',slow:'Slow motion for 2s',mag:'Pulls in coins for 5s',key:'Opens a bonus room after the flag',refl:'Bounces the next laser at the boss',stun:'Boss stops attacking for 3s'};
+const PU_SHORT={pad:'Launches you over spike fields',orb:'Tap in the bubble for an extra jump',dash:'Jump in to zoom forward',mini:'Go tiny for 6s',shield:'Saves you from one hit',gref:'Stores an extra GHOST (up to 3)',glide:'Fall slowly for 3s',x2:'Double points for 5s',slow:'Slow motion for 2s',mag:'Pulls in coins for 5s',key:'Opens a bonus room after the flag',refl:'Bounces the next laser at the boss',stun:'Boss stops attacking for 3s'};
 const PU_LV={pad:15,orb:25,dash:20,mini:30,shield:40,gref:10,glide:18,x2:20,slow:35,mag:40,key:10,refl:'boss',stun:'boss'};
-const PU_INFO={pad:['SPRING','Run over the spring to bounce high over a field of spikes.'],orb:['BOUNCE BUBBLE','Tap while touching the bubble for an extra jump over pits.'],dash:['DASH ARROW','Jump into the arrow to zoom forward in a straight line.'],mini:['SHRINK POTION','Go tiny for 6 seconds - much easier to dodge spikes and attacks.'],shield:['SHIELD','A bubble that saves you from one hit.'],gref:['GHOST REFILL','Instantly recharges your GHOST.'],glide:['FEATHER','Fall slowly for 3 seconds.'],x2:['DOUBLE POINTS','Coins and close calls count double for 5 seconds.'],slow:['SLOW-MO','Everything slows down for 2 seconds.'],mag:['MAGNET','Pulls in nearby coins for 5 seconds.'],key:['BONUS KEY','Grab it to open a secret bonus room after the flag.'],refl:['REFLECTOR','Your next boss laser bounces back and hurts the boss.'],stun:['STUN ORB','The boss stops attacking for 3 seconds.']};
+const PU_INFO={pad:['SPRING','Run over the spring to bounce high over a field of spikes.'],orb:['BOUNCE BUBBLE','Tap while touching the bubble for an extra jump over pits.'],dash:['DASH ARROW','Jump into the arrow to zoom forward in a straight line.'],mini:['SHRINK POTION','Go tiny for 6 seconds - much easier to dodge spikes and attacks.'],shield:['SHIELD','A bubble that saves you from one hit.'],gref:['GHOST CHARGE','Stores an extra GHOST, up to 3. Use them any time, even while GHOST is recharging.'],glide:['FEATHER','Fall slowly for 3 seconds.'],x2:['DOUBLE POINTS','Coins and close calls count double for 5 seconds.'],slow:['SLOW-MO','Everything slows down for 2 seconds.'],mag:['MAGNET','Pulls in nearby coins for 5 seconds.'],key:['BONUS KEY','Grab it to open a secret bonus room after the flag.'],refl:['REFLECTOR','Your next boss laser bounces back and hurts the boss.'],stun:['STUN ORB','The boss stops attacking for 3 seconds.']};
 const PU_C={atk_l:'#ff4d6d',atk_dl:'#ff4d6d',atk_m:'#ff8a2a',atk_z:'#ffe14d',atk_f:'#9ef',atk_r:'#d9b07a',atk_t:'#9cf',pad:'#ff5a36',orb:'#5ef0ff',mini:'#8f6',shield:'#7cf',refl:'#dff',stun:'#c8f',gref:'#b9f',glide:'#fff',x2:'#ffe14d',slow:'#8ef',mag:'#f66',key:'#ffd23a',dash:'#2ff'};
 /* ---------- boosts: power-ups bought in the shop, for normal levels (not practice or the daily) ----------
    Shield and extra life are only used up when they save you; the others are used up at the start of each run. */
@@ -1099,12 +1099,13 @@ function boostStart(){PW.bl=[];if(practice||daily||mp)return;
   if(bOn('bb')&&C.boss){PW.bb=1;bUse('bb');PW.bl.push('BOSS BUSTER')}}
 function heart(x,y,r,col){g.fillStyle=col;g.beginPath();g.moveTo(x,y+r*.9);g.bezierCurveTo(x-r*1.4,y-r*.1,x-r*.7,y-r*1.1,x,y-r*.35);g.bezierCurveTo(x+r*.7,y-r*1.1,x+r*1.4,y-r*.1,x,y+r*.9);g.fill()}
 function takePU(o){
-  o.u=1;const k=o.k,cx=o.x+16,cyy=o.oy,T={mini:'TINY!',shield:'SHIELD!',refl:'REFLECTOR!',stun:'BOSS STUNNED!',gref:'GHOST READY!',glide:'FEATHER!',x2:'DOUBLE POINTS!',slow:'SLOW-MO!',mag:'MAGNET!',key:'BONUS KEY!',dash:'DASH!'};
-  if(k==='shield')PW.sh=1;else if(k==='refl')PW.refl=1;else if(k==='gref'){cd=0}else if(k==='glide')PW.gl=3;else if(k==='x2')PW.x2=5;else if(k==='slow')PW.slow=2;else if(k==='mag')PW.mag=5;else if(k==='key')PW.key=1;else if(k==='mini')PW.mini=6;else if(k==='dash'){PW.dash=.45;vy=0}
+  o.u=1;const k=o.k,cx=o.x+16,cyy=o.oy,T={mini:'TINY!',shield:'SHIELD!',refl:'REFLECTOR!',stun:'BOSS STUNNED!',gref:'GHOST +1!',glide:'FEATHER!',x2:'DOUBLE POINTS!',slow:'SLOW-MO!',mag:'MAGNET!',key:'BONUS KEY!',dash:'DASH!'};
+  if(k==='shield')PW.sh=1;else if(k==='refl')PW.refl=1;else if(k==='gref'){PW.gc=Math.min(3,(PW.gc||0)+1)}else if(k==='glide')PW.gl=3;else if(k==='x2')PW.x2=5;else if(k==='slow')PW.slow=2;else if(k==='mag')PW.mag=5;else if(k==='key')PW.key=1;else if(k==='mini')PW.mini=6;else if(k==='dash'){PW.dash=.45;vy=0}
   else if(k==='stun'){PW.stun=3;HZ=HZ.filter(h=>h.w0===undefined||h.w0<st.t+.15);PW.bf=performance.now()}
   PW.got=(PW.got||0)+1;boom(cx,cyy,26,true);sfx(k==='slow'?'slow':'buy');vib(12);txtFx(cx,cyy-20,T[k],PU_C[k])
 }
-function tryGhost(){if(state==='run'&&gt<=0&&cd<=0){gt=GT;ghostUsed=true;rg++;sfx('ghost');vib(12)}}
+/* a stored GHOST CHARGE lets you ghost while recharging; the recharge then carries on where it was */
+function tryGhost(){if(state==='run'&&gt<=0&&(cd<=0||PW.gc>0)){if(cd>0){PW.gc--;PW.cdK=cd}gt=GT;ghostUsed=true;rg++;sfx('ghost');vib(12)}}
 function pause(){if(state==='run'){state='pause';want=false}}
 function restartRun(){if(mp)return;sfx('click');startRun(daily,practice)}
 function resume(){if(state==='pause'){state='run';musicStart()}}
@@ -2491,12 +2492,13 @@ function draw(){
       g.lineWidth=4;g.strokeStyle='rgba(51,68,85,.8)';g.beginPath();g.arc(x,y,r+5,0,7);g.stroke();
       if(jl>0){const f=air&&djl>0?1-djl/DJD:1;g.strokeStyle=ready?'#ffe14d':'#9ab';g.beginPath();g.arc(x,y,r+5,-Math.PI/2,-Math.PI/2+f*6.283);g.stroke()}
       txt('JUMP',x,y+3,13,'#fff');txt('2x',x,y+15,9,jl>0?(ready?'#ffe14d':'#9ab'):'#567')}
-    if(ghOn()){const [x,y,r]=ghostC(),f=gt>0?gt/GT:cd>0?1-cd/CD:1,col=gt>0?'#c8f':cd>0?'#a5a':'#f3d';
-      g.fillStyle=gt>0?'rgba(200,136,255,.38)':cd>0?'rgba(255,60,220,.08)':'rgba(255,60,220,.22)';g.beginPath();g.arc(x,y,r,0,7);g.fill();
+    if(ghOn()){const [x,y,r]=ghostC(),gc=PW.gc||0,cw=cd>0&&!gc,f=gt>0?gt/GT:cd>0?1-cd/CD:1,col=gt>0?'#c8f':cw?'#a5a':'#f3d';
+      g.fillStyle=gt>0?'rgba(200,136,255,.38)':cw?'rgba(255,60,220,.08)':'rgba(255,60,220,.22)';g.beginPath();g.arc(x,y,r,0,7);g.fill();
       g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.arc(x,y,r,0,7);g.stroke();
       g.lineWidth=4;g.strokeStyle='rgba(51,68,85,.8)';g.beginPath();g.arc(x,y,r+5,0,7);g.stroke();
       g.strokeStyle=col;g.beginPath();g.arc(x,y,r+5,-Math.PI/2,-Math.PI/2+f*6.283);g.stroke();
-      txt(gt>0?'GHOST!':'GHOST',x,y+(cd>0&&gt<=0?0:4),gt>0?11:12,'#fff');if(cd>0&&gt<=0)txt(cd.toFixed(1)+'s',x,y+13,9,'#e9c')}
+      txt(gt>0?'GHOST!':'GHOST',x,y+(cd>0&&gt<=0?0:4),gt>0?11:12,'#fff');if(cd>0&&gt<=0)txt(cd.toFixed(1)+'s',x,y+13,9,'#e9c');
+      if(gc){const bx=x+r*.72,by=y-r*.72;g.fillStyle='#b9f';g.beginPath();g.arc(bx,by,10,0,7);g.fill();txt('+'+gc,bx,by+4,11,'#1a1030')}}
     }
     if(state==='run'){for(const o of HT){if(prog.tips[o.hint.k])continue;const dd=o.x-st.x;if(dd>-30&&dd<760){
       g.font='bold 15px ui-monospace,Menlo,monospace';const tw=g.measureText(o.hint.t).width+28;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-tw/2,84,tw,30);g.strokeStyle='#ffe14d';g.lineWidth=2;g.strokeRect(W/2-tw/2,84,tw,30);txt(o.hint.t,W/2,104,15,'#ffe14d');break}}}
