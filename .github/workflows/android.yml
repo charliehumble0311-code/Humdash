@@ -6,6 +6,11 @@ on:
       version:
         description: Version shown in the store (e.g. 1.0.1)
         default: '1.0'
+      ads:
+        description: "Ads: test for your own testing, real ONLY for the build you send to store review"
+        type: choice
+        options: [test, real]
+        default: test
 permissions:
   contents: read
 jobs:
@@ -23,6 +28,8 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run sync
+        env:
+          HD_ADS: ${{ inputs.ads }}
       - name: Check upload key
         run: |
           if [ ! -f android/app/upload.jks ]; then echo "::warning::No upload key yet (run 'Android upload key' first): this bundle is unsigned and cannot go to Google Play"; fi
@@ -35,6 +42,6 @@ jobs:
         run: ./gradlew --no-daemon bundleRelease
       - uses: actions/upload-artifact@v5
         with:
-          name: humdash-android-${{ inputs.version }}-${{ github.run_number }}
+          name: humdash-android-${{ inputs.version }}-${{ github.run_number }}-${{ inputs.ads }}-ads
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 14

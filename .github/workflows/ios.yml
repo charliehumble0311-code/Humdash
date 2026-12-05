@@ -7,6 +7,11 @@ on:
       version:
         description: Version shown in the store (e.g. 1.0.1)
         default: '1.0'
+      ads:
+        description: "Ads: test for your own testing, real ONLY for the build you send to store review"
+        type: choice
+        options: [test, real]
+        default: test
 permissions:
   contents: read
 jobs:
@@ -28,6 +33,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run sync
+        env:
+          HD_ADS: ${{ inputs.ads }}
       - name: Test build (no Apple secrets yet)
         if: env.KEY_P8 == ''
         run: |

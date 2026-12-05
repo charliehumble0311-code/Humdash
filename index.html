@@ -202,7 +202,9 @@ const outOpen=i=>i>=0&&i<OUT.length&&(prog.test||prog.done>=UNL[i]);
 const nextOut=()=>{let b=null;UNL.forEach((u,i)=>{if(u>prog.done&&(b===null||u<UNL[b]))b=i});return b};
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}};
 const streakNow=()=>prog.last===todays||prog.last===yest?prog.streak:0;
-const vib=ms=>{if(SIM)return;try{if(!prog.nohap&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+/* phones: the app uses the system haptics (iPhone has no navigator.vibrate); the website buzzes where the browser can */
+const vib=ms=>{if(SIM||prog.nohap)return;try{const H=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins.Haptics;
+  if(H)H.impact({style:ms<=12?'LIGHT':ms<=35?'MEDIUM':'HEAVY'}).catch(()=>{});else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 const aniOwned=i=>!!ANI[i]&&(!ANI[i].c||prog.own.includes('animal:'+ANI[i].id));
 /* chicken is the free starter; players with progress from before that change keep the 4 old starters */
 const CHK=ANI.findIndex(a=>a.id==='chicken'),OLDSTART=['capy','fox','frog','peng'],STARTCUT=1796243508000;
@@ -219,7 +221,7 @@ const achAdd=(cat,id,n,d,goal,val,r)=>ACH.push({cat,id,n,d,goal,val,r});
 [[1,100],[10,40],[50,120],[100,250],[250,800],[500,2500]].forEach(([g2,r])=>achAdd(2,'c'+g2,g2===1?'First Steps':'Level '+g2+' Cleared','Clear level '+g2,g2,()=>prog.done,r));
 [[1,40],[5,150],[10,400]].forEach(([g2,r])=>achAdd(1,'k'+g2,g2===1?'Boss Slayer':g2+' Bosses Beaten','Beat '+(g2===1?'a boss':g2+' bosses'),g2,()=>Math.floor(prog.done/10),r));
 const wN=()=>WORLDS.filter(w=>w.u&&!w.c&&prog.done>=w.u).length,wT=WORLDS.filter(w=>w.u&&!w.c).length;
-[[3,80],[OUT.length-1,500]].forEach(([g2,r],i)=>achAdd(2,'o'+i,i?'Fully Dressed':'Dress Up',i?'Unlock every outfit':'Unlock '+g2+' outfits',g2,()=>nUnl(prog.done)-1,r));
+[[3,80],[10,500]].forEach(([g2,r],i)=>achAdd(2,'o'+i,i?'Fully Dressed':'Dress Up','Unlock '+g2+' outfits',g2,()=>nUnl(prog.done)-1,r));
 [[5,100],[wT,600]].forEach(([g2,r],i)=>achAdd(2,'w'+i,i?'World Traveller':'Explorer',i?'Unlock every level world':'Unlock '+g2+' worlds',g2,wN,r));
 [[3,60],[10,300],[20,800],[ANI.length,3000]].forEach(([g2,r],i)=>achAdd(3,'a'+i,['Small Zoo','Animal Friends','Big Zoo','Every Animal'][i],i===3?'Own every character':'Own '+g2+' characters',g2,()=>ANI.filter((a,j)=>aniOwned(j)).length,r));
 [[5,150],[TRAILS.length,1000]].forEach(([g2,r],i)=>achAdd(3,'t'+i,i?'Trail Master':'Trail Collector',i?'Own every trail':'Own '+g2+' trails',g2,()=>ownN(TRAILS,'trail'),r));
@@ -425,7 +427,7 @@ async function sbInit(){
           for(const r of a){M[r.path.slice(name.length+1)]=r.data;if(!since||r.updated_at>since)since=r.updated_at}
           if(!since)since=new Date(0).toISOString();
           try{localStorage.setItem(ck,JSON.stringify({m:M,s:since,f:full}))}catch(e){}
-          if(all||a.length||!C0)emit();C0=1}catch(e){err&&err(e)}finally{inF=false}};
+          lbSeen=Date.now();if(all||a.length||!C0)emit();C0=1}catch(e){err&&err(e)}finally{inF=false}};
       pull(true);const iv=setInterval(()=>pull(),5000),vis=()=>pull(true);document.addEventListener('visibilitychange',vis);lbPull=()=>pull(true);
       return()=>{stop=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis);lbPull=()=>{}}}})};
   /* hidden = reported by 3 players; falls back to the old query until the newer SQL has been run */
@@ -464,7 +466,7 @@ async function nameGo(){const [n,why]=cleanName($('nmIn').value);if(!n){$('nmM')
   btn.disabled=false}
 
 /* ---------- shared leaderboards (daily + every level) ---------- */
-let lbPull=()=>{};
+let lbPull=()=>{},lbSeen=0;
 /* show your own new score on the board straight away instead of waiting for the next pull */
 const lbMine=d=>{if(!uid)return;lbAll=lbAll.filter(q=>q.id!==uid).concat([Object.assign({id:uid},d)])};
 let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false,bv=0;
@@ -474,7 +476,7 @@ let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false
     if(window.claude&&claude.use){usr=await claude.use('user');dbx=await claude.use('db')}
     else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;sbFind=sb.find;sbDel=sb.del;sbRep=sb.report;sbNew=sb.newKey;
       if(syncIn&&syncIn.lk&&syncIn.lk!==linkKey){try{await sbLink(syncIn.lk);location.reload();return}catch(e){}}
-      if(!myName)openName()}
+      if(!myName&&(!APP||(prog.done||0)>=1))openName()}
     if(!dbx)return;
     uid=usr&&usr.id?await usr.id():null;
     cloudInit();flushImp();
@@ -857,6 +859,7 @@ function finish(win){
     }else{
       const tot=coins.length;starsNow=1+(cn>=Math.ceil(.75*tot)?1:0)+(cn>=Math.ceil(.9*tot)?1:0);
       const old=prog.stars[lvl]||0;if(starsNow>old){earned+=5*(starsNow-old);prog.stars[lvl]=starsNow}
+      if(!mp){attAsk();if(starsNow===3)rateAsk()}
       {const k=chOf(lvl);prog.chp=prog.chp||{};if(!prog.chp[k]&&chStars(k)>=30){prog.chp[k]=1;earned+=chPay(k);chMsg='CHAPTER '+k+' PERFECT!  +'+chPay(k)+' coins'}}
       if(lvl>prog.done){const no=OUT.filter((_,i)=>UNL[i]>prog.done&&UNL[i]<=lvl),nw=WORLDS.filter(w=>w.u>prog.done&&w.u<=lvl).map(w=>w.n),gN=ANI.filter((a,i)=>aniOwned(i)&&GOLDL[a.id]>prog.done&&GOLDL[a.id]<=lvl).map(a=>a.n);prog.done=lvl;const t=[];if(no.length)t.push('NEW OUTFIT: '+no.join(', '));if(nw.length)t.push('NEW WORLD: '+nw.join(', '));if(lvl===NL)t.unshift('YOU BEAT HUMDASH!  ENDLESS MODE UNLOCKED (level picker, after 500)');{if(gN.length)t.push('GOLDEN '+gN.join(', ').toUpperCase()+' NOW IN THE SHOP')}newUnl=t.join('  •  ')}
     }
@@ -1007,8 +1010,8 @@ function step(dt){
     /* opening: until every attack has been shown once, attacks already seen step aside */
     const opening=EN.some(q=>!AC[q]);
     const wait=k=>{if((AC[k]||0)-lo>=(opening?1:2)&&(YD[k]||0)<3){YD[k]=(YD[k]||0)+.25;return true}return false},used=k=>{AC[k]=(AC[k]||0)+1;YD[k]=0};
-    if(C.lasers&&!stn){lt-=dt;if(lt<=0&&wait('l'))lt=.25;else if(lt<=0){const lp=st.x+S/2,sA=spAt(lp+sp*2.1),s1=Math.min(sp,sA),s2=Math.max(sp,sA),clr=(a,b)=>!nearX(lp+s1*(a-.33)-60,lp+s2*(b+.33)+60);if(!clr(.85,1.4)||!free(st.t+.85,st.t+1.4))lt=.25;else{const ty=rh()<.5?0:1,L1={k:'l',ty,a:0,w0:st.t+.85,w1:st.t+.85+LZ(ty)};sfx('laser');lt=Math.max(C.meteors?2.2:1.5,2.9-C.n*.025);if(C.dbl&&rh()<.55){const t2=rh()<.5?0:1;for(const g of[.7,.9,1.1,1.3])if(free(st.t+.85+g,st.t+1.4+g)&&clr(.85+g,1.4+g)){HZ.push({k:'l',ty:t2,a:-g,w0:st.t+.85+g,w1:st.t+.85+g+LZ(t2)});lt+=g;break}}HZ.push(L1);used('l')}}}
-    if(C.meteors&&!stn){mt-=dt;if(mt<=0&&wait('m'))mt=.25;else if(mt<=0){const mx=st.x+S/2+sp*1.0+(rh()-.5)*140;if(nearX(mx-sp*.45-60,mx+sp*.45+60)||!free(st.t+.85,st.t+1.45))mt=.25;else{HZ.push({k:'m',tx:mx,a:0,w0:st.t+.85,w1:st.t+1.45});used('m');mt=Math.max(C.lasers?2.0:1.3,2.4-C.n*.02)}}}
+    if(C.lasers&&!stn){lt-=dt;if(lt<=0&&wait('l'))lt=.25;else if(lt<=0){const lp=st.x+S/2,sA=spAt(lp+sp*2.1),s1=Math.min(sp,sA),s2=Math.max(sp,sA),clr=(a,b)=>!nearX(lp+s1*(a-.33)-60,lp+s2*(b+.33)+60);if(!clr(.85,1.4)||!free(st.t+.85,st.t+1.4))lt=.25;else{const ty=rh()<.5?0:1,L1={k:'l',ty,a:0,w0:st.t+.85,w1:st.t+.85+LZ(ty)};sfx('laser');lt=Math.max(C.meteors?2.2:1.5,2.9-BN()*.025);if(C.dbl&&rh()<.55){const t2=rh()<.5?0:1;for(const g of[.7,.9,1.1,1.3])if(free(st.t+.85+g,st.t+1.4+g)&&clr(.85+g,1.4+g)){HZ.push({k:'l',ty:t2,a:-g,w0:st.t+.85+g,w1:st.t+.85+g+LZ(t2)});lt+=g;break}}HZ.push(L1);used('l')}}}
+    if(C.meteors&&!stn){mt-=dt;if(mt<=0&&wait('m'))mt=.25;else if(mt<=0){const mx=st.x+S/2+sp*1.0+(rh()-.5)*140;if(nearX(mx-sp*.45-60,mx+sp*.45+60)||!free(st.t+.85,st.t+1.45))mt=.25;else{HZ.push({k:'m',tx:mx,a:0,w0:st.t+.85,w1:st.t+1.45});used('m');mt=Math.max(C.lasers?2.0:1.3,2.4-BN()*.02)}}}
     if(C.sk.length&&!stn){kt-=dt;if(kt<=0){
       /* the least-used special attack goes next and keeps trying until it lands (no re-rolling to an easier one) */
       if(!PW.ks){const m=Math.min(...C.sk.map(k=>AC[k]||0)),c=C.sk.filter(k=>(AC[k]||0)===m);PW.ks=c[Math.floor(rh()*c.length)]}
@@ -1016,7 +1019,7 @@ function step(dt){
       /* specials take turns with lasers and meteors too (they used to skip the rotation and crowd them out) */
       if(wait(s)){kt=.25}else{
       if(s==='z'){for(const ta of[1.3,1.15,1.45,1.6]){const tx=pc+sp*ta;if(free(st.t+ta-.3,st.t+ta+.3)&&!nearX(tx-110,tx+110)){HZ.push({k:'z',tx,a:0,w0:st.t+ta-.3,w1:st.t+ta+.3});sfx('laser');ok=true;break}}}
-      else if(s==='f'||s==='r'){const v=(s==='f'?230:170)*Math.min(1,600/sp),cnt=s==='r'?(C.n>150?3:2):1,L=[];
+      else if(s==='f'||s==='r'){const v=(s==='f'?230:170)*Math.min(1,600/sp),cnt=s==='r'?(BN()>150?3:2):1,L=[];
         /* each wave / boulder appears just past the right edge of the screen at the moment it starts moving (after the warning),
            so it always slides in from the edge however fast the level is. (It used to start a fixed 900px ahead, which on fast
            levels like 90 put it right in front of you with no time to react, and later boulders behind you.) */
@@ -1025,7 +1028,7 @@ function step(dt){
         if(L.length){HZ.push(...L);sfx(s==='f'?'slow':'boom');if(s==='r')shake=.2;ok=true}}
       else if(s==='t'){if(!HZ.some(h=>h.k==='t')&&free(st.t+.3,st.t+2.3)&&nearX(pc+sp*.8,pc+sp*2.2)){HZ.push({k:'t',a:0,w0:st.t+.3,w1:st.t+2.3});sfx('slow');ok=true}}
       if(ok){used(s);PW.ks=0}
-      kt=ok?(opening?1.6:Math.max(2.4,4-C.n*.004)):.25}}}
+      kt=ok?(opening?1.6:Math.max(2.4,4-BN()*.004)):.25}}}
     for(const h of HZ){
       h.a+=dt;
       if(h.k==='l'&&h.a>=0&&h.rf===undefined){h.rf=PW.refl?1:0;if(h.rf)PW.refl=0}
@@ -1471,9 +1474,14 @@ const ADCFG={test:true,noAds:'humdash_remove_ads',
 const APP=(()=>{try{return!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){return false}})(),
   PLAT=APP?Capacitor.getPlatform():'web',adsOn=()=>APP||!!window.HD_ADS_MOCK;
 let adReady=false,adBusy=false,adLast=performance.now(),adRuns=0,iapPrice='';
+/* iPhone tracking question: asked after the first cleared level instead of on the first launch */
+function attAsk(){if(!APP||PLAT!=='ios'||prog.attAsk||(prog.done||0)<1)return;prog.attAsk=1;saveP();
+  setTimeout(async()=>{try{const A=Capacitor.Plugins.AdMob,t=await A.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}},1800)}
+/* store rating: after a 3-star clear, from level 5 on, at most 3 times and 4 months apart (the stores also limit it) */
+function rateAsk(){if(!APP||(prog.done||0)<5||(prog.rvN||0)>=3||Date.now()-(prog.rvAt||0)<120*864e5)return;prog.rvN=(prog.rvN||0)+1;prog.rvAt=Date.now();saveP();
+  setTimeout(()=>{try{Capacitor.Plugins.InAppReview.requestReview().catch(()=>{})}catch(e){}},2500)}
 async function adInit(){if(!APP)return;try{const A=Capacitor.Plugins.AdMob;
     try{const ci=await A.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await A.showConsentForm()}catch(e){}
-    if(PLAT==='ios')try{const t=await A.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await A.requestTrackingAuthorization()}catch(e){}
     await A.initialize({initializeForTesting:ADCFG.test});adReady=true}catch(e){console.error(e)}
   try{if(!window.CdvPurchase)return;const{store,ProductType,Platform}=CdvPurchase,pf=PLAT==='ios'?Platform.APPLE_APPSTORE:Platform.GOOGLE_PLAY;
     store.register([{id:ADCFG.noAds,type:ProductType.NON_CONSUMABLE,platform:pf}]);
@@ -2117,7 +2125,9 @@ const KO_T=2.9;
 const bossN=()=>C.bq&&C.bq.length||1,phEnd=()=>C.eb?C.eb*((PW.bi||0)+2):C.len*((PW.bi||0)+1)/bossN();
 const bossHpNow=()=>{const s0=PW.bs||0,pp=Math.min(1,Math.max(0,(st.x-s0)/Math.max(1,phEnd()-s0)));return Math.max(0,1-(bossN()>1?.7:.55)*pp-(PW.dm||0))};
 /* switch the live attacks to boss i of the rush (also used by the test bots after loading a saved state) */
-function applyBoss(i){const q=BSET(C.bq[i],C.n);C.bk=C.bq[i];C.lasers=q.lasers;C.meteors=q.meteors;C.dbl=q.dbl;C.sk=q.sk}
+/* endless bosses: the first fights like a level-30 boss, each next one like a boss 20 levels later (up to 190) */
+const BN=i=>C.eb?Math.min(190,30+20*(i===undefined?(PW.bi||0):i)):C.n;
+function applyBoss(i){const q=BSET(C.bq[i],BN(i));C.bk=C.bq[i];C.lasers=q.lasers;C.meteors=q.meteors;C.dbl=q.dbl;C.sk=q.sk}
 function bossDown(early){PW.ko=1;PW.koR=performance.now();PW.kot=st.t;KO=null;HZ=HZ.filter(h=>h.w0===undefined||h.w0<st.t+.15);
   if(early){PW.kos=(PW.kos||0)+1;PW.xb=(PW.xb||0)+500;txtFx(st.x+S/2,y-34,bossN()>1?'BOSS DEFEATED! +500':'BOSS DOWN EARLY! +500','#ffe14d');if(prog.stats)prog.stats.koE=(prog.stats.koE||0)+1}}
 /* rush boss not beaten in time: it flies off (no bonus) and the next one comes in */
@@ -2628,7 +2638,8 @@ function draw(){
       rows=all.slice(bsc,bsc+10).map(r=>({id:r.id,n:nameOf(r),s:r.s,t:r.t,w:r.w,me:r.id===uid}));
       if(mi>=0&&(mi<bsc||mi>=bsc+10)){const r=full[mi];ensureNames([r]);mine={i:mi,id:r.id,n:nameOf(r),s:r.s,t:r.t,w:r.w}}
       if(bsN>10){btnR(B.bup,'▲',bsc>0?'#b48cff':'#445',16);btnR(B.bdn,'▼',bsc+10<bsN?'#b48cff':'#445',16);txt((bsc+1)+'–'+Math.min(bsN,bsc+10),752,222,12,'#cde');txt('of '+bsN,752,238,11,'#789')}
-      txt(sbName?'all players':'everyone with access to this page',UW/2,114,12,'#789')}
+      const off=!navigator.onLine||Date.now()-lbSeen>180000,ago=lbSeen?Math.round((Date.now()-lbSeen)/6e4):0;
+      txt(off?'Offline — showing the board from '+(lbSeen?(ago<60?ago+' min':Math.round(ago/60)+' h')+' ago':'your last visit'):sbName?'all players':'everyone with access to this page',UW/2,114,12,off?'#e9a':'#789')}
     else if(bAT==='E'){rows=prog.endB?[{n:'You',s:prog.endB,t:0,me:true}]:[];txt('Offline — showing your own best',UW/2,114,12,'#789')}
     else if(bAT){rows=[];txt('Go online to see the all-time board',UW/2,114,12,'#789')}
     else{const src=bv===0?load('hd-'+todays):load('hd-L'+bv);rows=src.slice(0,10).map(r=>({n:'You',s:r.s,t:r.t,w:r.w,me:true}));
