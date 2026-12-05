@@ -1,0 +1,40 @@
+name: Android app
+# Builds the Google Play bundle (.aab). Run it from the Actions tab: "Android app" -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version shown in the store (e.g. 1.0.1)
+        default: '1.0'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run sync
+      - name: Check upload key
+        run: |
+          if [ ! -f android/app/upload.jks ]; then echo "::warning::No upload key yet (run 'Android upload key' first): this bundle is unsigned and cannot go to Google Play"; fi
+      - name: Build bundle
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ inputs.version }}
+        run: ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: humdash-android-${{ inputs.version }}-${{ github.run_number }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14

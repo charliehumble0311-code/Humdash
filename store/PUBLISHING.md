@@ -1,49 +1,53 @@
-# Putting HumDash on the App Store and Google Play
+# Putting HumDash on the App Store and Google Play (phone only)
 
-What's already done in this repo (branch `app-store`):
-- `android/` and `ios/` app projects (Capacitor 8), app ID `com.humdash.game`, landscape only, app icons and splash screens.
-- Ads (Google AdMob) and the "Remove ads" purchase are built into the game. They only switch on inside the apps, never on the website.
-- Account deletion in Settings (both stores require it).
-- Privacy policy: `privacy.html`.
-- Store text: `store/listing.md`. Screenshots: `store/screenshots/`.
+Both apps are built in the cloud by GitHub (the **Actions** tab of this repo). You never need a Mac or PC.
+Open github.com in Safari (not the GitHub app) for the steps that say "GitHub".
 
-What only you can do is below, in order.
+## 1. Make the accounts (start now: approval takes 1–7 days)
+- **Apple Developer**: install the **Apple Developer** app → Account → Enroll. £79/year, "Individual".
+- **Google Play Console**: play.google.com/console → sign up as **Personal**. $25 once. Google checks your ID (a few days).
+  New personal accounts must run a **closed test with 12 testers for 14 days** before the app can go public. Line up 12 friends with Android phones.
+- **AdMob**: admob.google.com (free). Add two apps (Android, iOS) and in each make a **Rewarded** and an **Interstitial** ad unit.
+  Send Claude the 2 app IDs and 4 ad unit IDs (they are not secret) and it will put them in the game.
 
-## 1. Turn on account deletion on the server (5 minutes)
-Supabase dashboard → SQL Editor → paste the `delete_my_account` block from the end of `supabase.sql` → Run.
+## 2. Supabase (5 minutes)
+Supabase → SQL Editor → paste the `delete_my_account` block from the end of `supabase.sql` → Run. (Both stores require account deletion to work.)
 
-## 2. Make the accounts
-- **Apple Developer Program**: developer.apple.com/programs, £79/year. Use "Individual" unless you have a company.
-- **Google Play Console**: play.google.com/console, $25 one-off. New personal accounts must run a closed test with 12 testers for 14 days before going public.
-- **AdMob**: admob.google.com (free). Add two apps (Android and iOS), and for each make a **Rewarded** ad unit and an **Interstitial** ad unit.
+## 3. Android: make the upload key (once)
+1. In your iPhone's Passwords app make a new strong password (20+ characters). Save it there as "HumDash upload key".
+2. GitHub → this repo → Settings → Secrets and variables → Actions → **New repository secret**
+   Name `ANDROID_KEYSTORE_PASSWORD`, value: that password.
+3. GitHub → Actions → **Android upload key** → Run workflow. It makes the key and saves it in the repo, locked with your password.
 
-## 3. Put in your real ad IDs
-The game currently uses Google's public test IDs, which show "Test Ad".
-- In `index.html`: in `ADCFG`, set `test:false` and replace the four `rew`/`int` ad unit IDs.
-- `android/app/src/main/AndroidManifest.xml`: replace the `APPLICATION_ID` value with your Android AdMob **app** ID (the one with `~`).
-- `ios/App/App/Info.plist`: replace `GADApplicationIdentifier` with your iOS AdMob app ID.
-- In AdMob → Privacy & messaging, create a GDPR consent message (UK/EU) and an IDFA message (iOS). The game shows them automatically.
+## 4. Android: build and upload
+1. GitHub → Actions → **Android app** → Run workflow (type the version, e.g. 1.0).
+2. When it finishes (about 10 minutes), open the run → Artifacts → download the zip. It contains `app-release.aab`.
+3. Play Console → Create app → Testing → Closed testing → Create release → upload the .aab.
+4. Fill in the store listing from `store/listing.md`, screenshots from `store/screenshots/`, privacy policy:
+   https://charliehumble0311-code.github.io/Humdash/privacy.html
+5. After 14 days with 12 testers: Production → promote the release.
 
-## 4. Build
-Needs Node 20+. On each build:
-```
-npm install
-npm run sync        # copies the game into www/ and into both apps
-```
-- **Android** (Windows, Mac or Linux): install Android Studio, run `npm run android`, then Build → Generate Signed Bundle → Android App Bundle. Keep the keystore file and password safe; you need them for every update.
-- **iPhone** (needs a Mac with Xcode): run `npm run ios`, pick your team under Signing & Capabilities, add the **In-App Purchase** capability, then Product → Archive → Distribute. No Mac? A cloud build service such as Codemagic or Ionic Appflow can build and upload it for you.
+## 5. iPhone: connect GitHub to Apple (once, after Apple approves you)
+1. appstoreconnect.apple.com → Apps → **+** → New App: name HumDash, bundle ID `com.humdash.game` (register it first at
+   developer.apple.com → Identifiers if it is not listed), SKU `humdash`.
+2. App Store Connect → Users and Access → Integrations → **App Store Connect API** → generate a key with **App Manager** access.
+   Note the **Key ID** and **Issuer ID**, download the `.p8` file (you can only download it once).
+3. developer.apple.com → Membership → note your **Team ID**.
+4. GitHub → Settings → Secrets and variables → Actions, add four secrets:
+   - `APPLE_TEAM_ID` – Team ID
+   - `ASC_KEY_ID` – Key ID
+   - `ASC_ISSUER_ID` – Issuer ID
+   - `ASC_KEY_P8` – open the .p8 in the Files app, copy all its text (including the BEGIN/END lines) and paste it
 
-## 5. Set up the purchase
-In both stores, create a **non-consumable** product with ID `humdash_remove_ads`, price £2.99 (copy from `store/listing.md`). Apple also needs the Paid Apps agreement and bank details signed in App Store Connect.
+## 6. iPhone: build and upload
+1. GitHub → Actions → **iPhone app** → Run workflow. It builds, signs and uploads straight to App Store Connect (about 15 minutes).
+2. The build appears in App Store Connect → TestFlight after processing. Try it on your phone with the TestFlight app.
+3. App Store Connect → your app: fill in the text from `store/listing.md`, screenshots, privacy answers, age rating,
+   add the build, then **Submit for Review** (usually 1–3 days).
 
-## 6. Fill in the store pages
-Use `store/listing.md` for the text, age rating and privacy answers, `store/screenshots/` for images, and this as the privacy policy URL:
-https://charliehumble0311-code.github.io/Humdash/privacy.html
-(it goes live on the website with the next "make it live").
-
-## 7. Submit
-- Google: upload the .aab to the closed test track, get 12 testers, then promote to Production after 14 days.
-- Apple: upload from Xcode, attach the build in App Store Connect, submit for review (usually 1–3 days).
+## 7. The "Remove ads" purchase
+In both stores create a **non-consumable** product, ID `humdash_remove_ads`, price £2.99 (text in `store/listing.md`).
+Apple also needs the **Paid Apps agreement** and bank details (App Store Connect → Business).
 
 ## Updating the game later
-Change the game, then `npm run sync` and build again. Bump the version: `versionCode`/`versionName` in `android/app/build.gradle`, and Version/Build in Xcode.
+After a "make it live", run **Android app** and **iPhone app** again with a higher version (e.g. 1.0.1). Build numbers go up automatically.

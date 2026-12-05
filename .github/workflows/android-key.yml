@@ -1,0 +1,21 @@
+name: Android upload key
+# Run ONCE, after adding the ANDROID_KEYSTORE_PASSWORD secret. Makes the key that signs every Google Play upload and
+# saves it in the repo, locked with that password (it is useless without it). Keep the password in your password manager.
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  key:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the key
+        env:
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -f android/app/upload.jks ]; then echo "::error::An upload key already exists. Delete android/app/upload.jks first only if you really mean to replace it."; exit 1; fi
+          if [ ${#PW} -lt 20 ]; then echo "::error::Set the ANDROID_KEYSTORE_PASSWORD secret first (at least 20 characters, use a generated password)"; exit 1; fi
+          keytool -genkeypair -storetype PKCS12 -keystore android/app/upload.jks -alias upload -keyalg RSA -keysize 4096 \
+            -validity 10000 -dname "CN=HumDash" -storepass:env PW -keypass:env PW
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f android/app/upload.jks && git commit -m "Add Google Play upload key (password-locked)" && git push
