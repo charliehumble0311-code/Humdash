@@ -42,15 +42,18 @@ jobs:
           echo "::warning::Apple secrets not set: building without signing, nothing is uploaded"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO archive | tail -40
+      - name: Make the signing certificate and App Store profile (Apple API, no device needed)
+        if: env.KEY_P8 != ''
+        run: |
+          K="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; printf '%s\n' "$KEY_P8" > "$K"; echo "KEY_FILE=$K" >> "$GITHUB_ENV"
+          KEY_FILE="$K" python3 scripts/ios-sign.py
       - name: Build, sign and upload to App Store Connect
         if: env.KEY_P8 != ''
         run: |
           set -o pipefail
-          K="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; printf '%s' "$KEY_P8" > "$K"
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
-            MARKETING_VERSION="${{ inputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${AUTH[@]}" archive | tail -40
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="${{ inputs.version }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" archive | tail -60
           cat > "$RUNNER_TEMP/export.plist" <<PL
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -58,9 +61,15 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>com.humdash.game</key><string>$PROFILE_UUID</string></dict>
           </dict></plist>
           PL
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
-            -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}" | tail -40
-          rm -f "$K"
+            -exportPath "$RUNNER_TEMP/out" -authenticationKeyPath "$KEY_FILE" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -60
+      - name: Remove the temporary certificate and profile
+        if: always() && env.KEY_P8 != ''
+        run: |
+          [ -n "$KEY_FILE" ] && python3 scripts/ios-sign.py cleanup || true
+          rm -f "$KEY_FILE"
