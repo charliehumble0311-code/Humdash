@@ -12,7 +12,7 @@ Neon rhythm runner
 Jump, ghost through walls and beat the bosses across 50 neon chapters.
 
 ## Full description (both stores)
-Tap to jump. Hold to ghost. Don't blink.
+Tap to jump. Tap to ghost. Don't blink.
 
 HumDash is a fast, neon rhythm runner: 50 chapters, boss fights and a cast of animal heroes to unlock.
 
@@ -22,17 +22,23 @@ HumDash is a fast, neon rhythm runner: 50 chapters, boss fights and a cast of an
 • GHOST MODE: slip through walls at just the right moment
 • FLIP GATES and GRAVITY LEVELS that turn the run upside down
 • RACE YOUR BEST: your fastest run (or a CPU route) plays as a ghost beside you
-• 29 CHARACTERS plus outfits, from Capybara to T-Rex, plus golden versions
+• 30+ CHARACTERS and 15 outfits, from Capybara to T-Rex, plus golden versions
 • DAILY CHALLENGES and missions for bonus coins
 • ENDLESS MODE for high-score chasers
-• LEADERBOARDS for every level, and play with friends on one device
+• LEADERBOARDS for every level, plus online CO-OP and DUELS with friends
 • ACHIEVEMENTS to collect
 • Plays offline
 
 Free to play. Optional ads give you rewards like double coins or a shield. A one-time "Remove ads" purchase turns off the ads between runs.
 
 ## Keywords (App Store, max 100 chars, comma separated)
-runner,rhythm,neon,platformer,jump,dash,arcade,boss,ghost,levels,endless,geometry,tap
+runner,rhythm,neon,platformer,jump,dash,arcade,boss,ghost,levels,endless,tap,obstacle,offline
+
+## Promotional text (App Store, max 170 chars, can change any time)
+500 neon levels, 10 bosses and an endless run. Race your own best-run ghost, unlock 30+ characters and take on friends in online duels.
+
+## Support URL
+https://charliehumble0311-code.github.io/Humdash/privacy.html
 
 ## Category
 Games → Arcade (secondary: Action)
@@ -60,5 +66,6 @@ Games → Arcade (secondary: Action)
 
 ## Screenshots (in store/screenshots)
 - iPhone 6.7"/6.9" (2796×1290): `iphone67-*.png`
+- iPhone medium display, required (2622×1206): `../shots-medium/iphone63-*.png`
 - iPad 13" (2732×2048): `ipad13-*.png`
 - Android phone (1920×1080): `android-*.png`

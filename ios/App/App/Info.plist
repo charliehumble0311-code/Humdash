@@ -67,6 +67,8 @@
 	<true/>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3667218584614295~2809759377</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>This lets ads be more relevant to you. HumDash works the same either way.</string>
 	<key>SKAdNetworkItems</key>
