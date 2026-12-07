@@ -475,21 +475,32 @@ let lbPull=()=>{},lbSeen=0;
 /* show your own new score on the board straight away instead of waiting for the next pull */
 const lbMine=d=>{if(!uid)return;lbAll=lbAll.filter(q=>q.id!==uid).concat([Object.assign({id:uid},d)])};
 let dbx=null,usr=null,uid=null,lbAll=[],names={},pend={},lbOk=false,lbBusy=false,bv=0;
-(async()=>{
+/* signing in to the online boards. A launch with no signal (or a server hiccup) used to leave the whole session offline:
+   no scores sent, no all-time board, no ranks. Now it keeps retrying (15 s, doubling to 5 min) and right away when the
+   connection or the app comes back */
+let lbInOn=false,lbInN=0,lbInT=0,lbGone=false;
+async function lbIn(){
+  if(dbx||lbInOn||lbGone)return;lbInOn=true;clearTimeout(lbInT);
   try{
     /* on claude.ai the page's own storage is used; anywhere else, Supabase if configured */
     if(window.claude&&claude.use){usr=await claude.use('user');dbx=await claude.use('db')}
     else if(SB_CFG.url&&SB_CFG.key){const sb=await sbInit();usr=sb.us;dbx=sb.db;sbName=sb.setName;sbLink=sb.link;sbFind=sb.find;sbDel=sb.del;sbRep=sb.report;sbNew=sb.newKey;
       if(syncIn&&syncIn.lk&&syncIn.lk!==linkKey){try{await sbLink(syncIn.lk);location.reload();return}catch(e){}}
       if(!myName&&(!APP||(prog.done||0)>=1))openName()}
+    else{lbGone=true;return}
     if(!dbx)return;
     uid=usr&&usr.id?await usr.id():null;
-    cloudInit();flushImp();
+    cloudInit();lbFlush(true);
     dbx.collection('lb').onSnapshot(sn=>{
       lbAll=sn.docs.map(d=>{const x=d.data()||{};return{id:d.id,days:x.days,lv:x.lv,e:x.e}});lbOk=true;
     },()=>{lbOk=false});
-  }catch(e){}
-})();
+    lbInN=0;
+  }catch(e){dbx=null;usr=null;uid=null;lbInT=setTimeout(lbIn,Math.min(3e5,15e3*2**lbInN++))}
+  finally{lbInOn=false}
+}
+lbIn();
+addEventListener('online',()=>{lbIn();lbFlush()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lbIn();lbFlush()}});
 /* cloud save: each player's own private doc (data/users/<id>/hd). Works for anyone allowed to save data on this page;
    everyone else keeps the on-device save plus the SAVE CODE in settings */
 let cloudOk=false,cloudBusy=false,cloudT=0,cloudSeen=null,cloudFail=0;
@@ -533,12 +544,8 @@ function stashRuns(m,done){const ok={};
     const K='hd-L'+v,b=load(K);if(!b.some(q=>q.w&&q.s===e.s&&q.t===e.t)){b.push({s:e.s,t:e.t,w:1});b.sort((a,c)=>c.s-a.s||a.t-c.t);try{localStorage.setItem(K,JSON.stringify(b.slice(0,10)))}catch(x){}}}
   try{const old=JSON.parse(localStorage.getItem('hd-imp')||'{}');for(const v in ok)if(!old[v]||better({s:ok[v][0],t:ok[v][1]},{s:old[v][0],t:old[v][1]}))old[v]=ok[v];localStorage.setItem('hd-imp',JSON.stringify(old))}catch(x){}
   return Object.keys(ok).length}
-async function flushImp(){let m;try{m=JSON.parse(localStorage.getItem('hd-imp')||'null')}catch(x){}if(!m||!dbx||!uid)return;
-  for(let i=0;i<50&&lbBusy;i++)await new Promise(r=>setTimeout(r,100));lbBusy=true;
-  try{const ref=dbx.doc('lb/'+uid),sn=await ref.get(),x=sn.exists?(sn.data()||{}):{},lv=Object.assign({},x.lv||{});let ch=false;
-    for(const v in m){const e={s:m[v][0],t:m[v][1]};if(better(e,lv[v])){lv[v]=e;ch=true}}
-    if(ch){await ref.set(Object.assign({},x,{days:x.days||{},lv}));lbMine({days:x.days||{},lv,e:x.e})}localStorage.removeItem('hd-imp')}catch(e){}
-  lbBusy=false}
+/* imported runs (hd-imp) are merged into the queue by lbFlush */
+const flushImp=()=>lbFlush();
 function saveCode(){const o=progPart();if(linkKey)o.lk=linkKey;const br=bestRuns();if(Object.keys(br).length)o.lb=br;const j=JSON.stringify(o);return 'HD1-'+b64e(j)+'-'+hash(j+'humble').toString(36)}
 function readCode(c){
   try{c=c.replace(/\s+/g,'');const m=/^HD1-([A-Za-z0-9+/=]+)-([0-9a-z]+)$/.exec(c);if(!m)return null;const j=b64d(m[1]);
@@ -621,17 +628,47 @@ const bvMove=d=>{if(bv)bv=(bv-1+d+NL)%NL+1};
 /* ±10 jumps to the next/previous boss level (10, 20, 30…), wrapping 500 → 10 and 10 → 500 */
 let bvL=1,bAT=false;const bvJump=d=>{if(!bv)return;bv=d>0?(bv>=NL?10:Math.min(NL,Math.floor(bv/10)*10+10)):(bv<=10?NL:Math.ceil(bv/10)*10-10)};
 const bTab=t=>{if(t==='A'||t==='E'){if(bv)bvL=bv;bAT=t;return}bAT=false;if(t==='D'){if(bv)bvL=bv;bv=0}else if(!bv)bv=bvL||boardStart()};
-async function submitLB(kind,v,s,t,w){
-  if(!dbx||!uid)return;for(let i=0;i<50&&lbBusy;i++)await new Promise(r=>setTimeout(r,100));lbBusy=true;
+/* every result goes into a queue on the device first (hd-lbq) and leaves it only once the server has it, so a run finished
+   with no signal, before sign-in or during a server hiccup is sent later instead of being lost */
+const lbQ=()=>{let q;try{q=JSON.parse(localStorage.getItem('hd-lbq')||'null')}catch(e){}q=q&&typeof q==='object'?q:{};q.lv=q.lv||{};q.d=q.d||{};return q};
+const lbQSave=q=>{try{if(Object.keys(q.lv).length||Object.keys(q.d).length||q.e)localStorage.setItem('hd-lbq',JSON.stringify(q));else localStorage.removeItem('hd-lbq')}catch(e){}};
+function submitLB(kind,v,s,t,w){
+  const q=lbQ();
+  if(kind==='d'){const o=q.d[todays];if(!o||better({s,t},{s:o[0],t:o[1]}))q.d[todays]=[s,t,w?1:0]}
+  else if(kind==='e'){if(!q.e||q.e[0]<s)q.e=[s,t]}
+  else{const o=q.lv[v];if(!o||better({s,t},{s:o[0],t:o[1]}))q.lv[v]=[s,t]}
+  lbQSave(q);return lbFlush();
+}
+/* sends the queue; with fix=true (once per sign-in) it also re-sends any cleared level whose best run on this device is
+   missing or better than the server's copy, which repairs clears that were lost before the queue existed */
+let lbFixed=false,lbRetry=0;
+async function lbFlush(fix){
+  if(!dbx||!uid)return;for(let i=0;i<50&&lbBusy;i++)await new Promise(r=>setTimeout(r,100));if(lbBusy){clearTimeout(lbRetry);lbRetry=setTimeout(()=>lbFlush(fix),6e4);return}lbBusy=true;clearTimeout(lbRetry);
   try{
+    const q=lbQ();let imp=null;try{imp=JSON.parse(localStorage.getItem('hd-imp')||'null')}catch(e){}
+    if(imp)for(const k in imp){const o=q.lv[k];if(Array.isArray(imp[k])&&(!o||better({s:imp[k][0],t:imp[k][1]},{s:o[0],t:o[1]})))q.lv[k]=imp[k]}
     const ref=dbx.doc('lb/'+uid),sn=await ref.get(),x=sn.exists?(sn.data()||{}):{},days=Object.assign({},x.days||{}),lv=Object.assign({},x.lv||{});
-    let ch=false;
-    if(kind==='d'){const old=days[todays];if(!old||old.s<s||(old.s===s&&old.t>t)){days[todays]={s,t,w:w?1:0};ch=true;for(const k of Object.keys(days))if(k<wkAgo)delete days[k]}}
-    else if(kind==='e'){const old=x.e;if(!old||old.m<s){x.e={m:s,t};ch=true}}
-    else{const old=lv[v];if(!old||old.s<s||(old.s===s&&old.t>t)){lv[v]={s,t};ch=true}}
-    if(ch){await ref.set(Object.assign({},x,{days,lv}));lbMine({days,lv,e:x.e})}
-  }catch(e){}
-  lbBusy=false;
+    let e=x.e,ch=false;
+    if(fix&&!lbFixed&&!prog.test){
+      for(let v=1;v<=Math.min(NL,prog.done||0);v++){let b=null;for(const r of load('hd-L'+v))if(r.w&&better(r,b))b=r;
+        if(!b||!better(b,lv[v])||q.lv[v]&&!better(b,{s:q.lv[v][0],t:q.lv[v][1]}))continue;
+        const L=limits(v);if(b.t>=L.minT&&b.s<=L.maxS)q.lv[v]=[b.s,+(+b.t).toFixed(2)]}
+      let b=null;for(const r of load('hd-'+todays))if(better(r,b))b=r;
+      if(b&&better(b,days[todays])&&(!q.d[todays]||better(b,{s:q.d[todays][0],t:q.d[todays][1]})))q.d[todays]=[b.s,+(+b.t).toFixed(2),b.w?1:0]}
+    for(const k in q.lv){const r={s:q.lv[k][0],t:q.lv[k][1]};if(better(r,lv[k])){lv[k]=r;ch=true}}
+    for(const k in q.d){if(k<wkAgo)continue;const r={s:q.d[k][0],t:q.d[k][1],w:q.d[k][2]?1:0};if(better(r,days[k])){days[k]=r;ch=true}}
+    if(q.e&&(!e||e.m<q.e[0])){e={m:q.e[0],t:q.e[1]};ch=true}
+    for(const k of Object.keys(days))if(k<wkAgo){delete days[k];ch=true}
+    if(ch){const doc=Object.assign({},x,{days,lv});if(e)doc.e=e;await ref.set(doc);lbMine({days,lv,e})}
+    if(fix)lbFixed=true;
+    /* drop only what the server now has; anything queued while this was sending stays for next time */
+    const q2=lbQ();
+    for(const k in q2.lv)if(!better({s:q2.lv[k][0],t:q2.lv[k][1]},lv[k]))delete q2.lv[k];
+    for(const k in q2.d)if(k<wkAgo||!better({s:q2.d[k][0],t:q2.d[k][1]},days[k]))delete q2.d[k];
+    if(q2.e&&e&&q2.e[0]<=e.m)delete q2.e;
+    lbQSave(q2);try{localStorage.removeItem('hd-imp')}catch(x2){}
+  }catch(er){lbRetry=setTimeout(()=>lbFlush(),6e4)}
+  finally{lbBusy=false}
 }
 
 /* ---------- level generation: hand-built segments on a beat grid ---------- */
@@ -1149,7 +1186,7 @@ const testOK=()=>prog.test||prog.done>=50;
 /* Delete account: removes the player's name, leaderboard entries, friends link and online save. Progress on this device stays. */
 async function delAccount(){if(!sbDel)return;
   if(!confirm('Delete your HumDash account?\n\nThis permanently removes your player name, leaderboard scores and online save. Your progress on this device is kept.'))return;
-  try{await sbDel();try{localStorage.removeItem('hd-sb')}catch(e){}myName='';linkKey='';sbDel=null;sbRep=null;sbNew=null;sbName=null;sbLink=null;sbFind=null;dbx=null;usr=null;uid=null;cloudOk=false;lbOk=false;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
+  try{await sbDel();lbGone=true;clearTimeout(lbInT);clearTimeout(lbRetry);try{localStorage.removeItem('hd-sb');localStorage.removeItem('hd-lbq');localStorage.removeItem('hd-imp')}catch(e){}myName='';linkKey='';sbDel=null;sbRep=null;sbNew=null;sbName=null;sbLink=null;sbFind=null;dbx=null;usr=null;uid=null;cloudOk=false;lbOk=false;lbAll=[];names={};toast('Your account has been deleted');sfx('click')}
   catch(e){toast(e&&e.status===404?'Account deletion is not set up on the server yet':'Could not delete — check your connection and try again')}}
 function setHit(px,py){
   if(inR(B.sbk,px,py)){state='menu';return}
