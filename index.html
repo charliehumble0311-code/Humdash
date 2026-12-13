@@ -387,13 +387,15 @@ if(SB_CFG.url&&location.protocol==='https:'){verGet().then(v=>{verNow=v});let hi
   document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
     if(Date.now()-hidAt<20000||!verNow)return;verGet().then(v=>{if(v&&v!==verNow){verNew=true;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update())}catch(e){}verReload()}})});
   setInterval(verReload,1000)}
-const canInstall=()=>!!SB_CFG.url&&!standalone&&!!(insEvt||isIOS);
+/* iPhone/iPad (website, incl. the home-screen version) get the App Store app instead of Add to Home Screen */
+const APPSTORE='https://apps.apple.com/app/id6843606891',iosStore=!!SB_CFG.url&&isIOS&&!window.Capacitor;
+const canInstall=()=>!!SB_CFG.url&&(iosStore||!standalone&&!!insEvt);
 /* links opened inside Instagram, TikTok, Facebook etc. can't be added to the home screen: those players are sent to Safari first */
 const inApp=/FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance|Snapchat|Twitter|Line\/|LinkedInApp|GSA\//.test(navigator.userAgent);
 let insMode='',insCard=false;
 /* invite players who are enjoying it: after 2 cleared levels, at most 3 times, 3 days apart */
 const insInvite=()=>canInstall()&&(prog.done||0)>=2&&(prog.insAsk||0)<3&&Date.now()-(prog.insAt||0)>3*864e5;
-function insGo(){if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else{insMode=inApp?'inapp':'ios';insMsgT=performance.now()+15000;if(!inApp&&(prog.done||0)>0)try{navigator.clipboard.writeText(saveCode()).catch(()=>{})}catch(e){}}}
+function insGo(){if(iosStore){insMode='store';insMsgT=performance.now()+30000;if((prog.done||0)>0)try{navigator.clipboard.writeText(saveCode()).catch(()=>{})}catch(e){}return}if(insEvt){const e=insEvt;e.prompt();e.userChoice.finally(()=>{insEvt=null})}else{insMode=inApp?'inapp':'ios';insMsgT=performance.now()+15000;if(!inApp&&(prog.done||0)>0)try{navigator.clipboard.writeText(saveCode()).catch(()=>{})}catch(e){}}}
 /* thank-you coins the first time the game is opened from the home screen */
 /* ask the browser to keep this game's saved data (helps on Android/Chrome; iPhone keeps it when the game is on the home screen) */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
@@ -1164,7 +1166,7 @@ const B={pauseBtn:[0,46,34,26],ani0:[42,118,44,56],ani1:[339,118,44,56],lv0:[417
   snd:[UW-120,16,104,28],hand:[UW-120,48,104,26],hap:[UW-120,78,104,26],
   bname:[620,22,160,30],bv0:[200,62,56,34],bv1:[544,62,56,34],tabL:[222,22,92,34],tabD:[318,22,84,34],tabA:[406,22,104,34],tabE:[514,22,100,34],bm10:[130,62,62,34],bp10:[608,62,62,34],bup:[728,136,48,44],bdn:[728,284,48,44],back:[20,396,110,36],menuBtn:[20,396,110,36],resume:[190,86,200,44],prst:[410,86,200,44],pmenu:[300,138,200,44],psnd:[300,310,200,40],
   tabC:[116,18,128,36],tabS:[248,18,84,36],tabW:[336,18,92,36],tabX:[432,18,100,36],tabP:[536,18,112,36],set:[UW-238,14,110,30],info:[UW-118,14,88,30],cYes:[230,252,160,46],cNo:[410,252,160,46],
-  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],wDet:[16,16,104,30],wMenu:[UW/2-262,384,142,40],wShr:[UW/2+120,384,142,40],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],priv:[480,404,116,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
+  test:[UW-120,108,104,26],svc:[UW-226,18,206,40],inst:[UW-404,14,156,30],gold:[540,392,240,32],shr:[540,14,120,36],sbk:[20,404,110,34],insY:[235,282,170,40],insS:[290,270,220,42],insN:[425,282,140,40],rep:[UW-210,396,190,36],cRep:[12,416,150,28],wDet:[16,16,104,30],wMenu:[UW/2-262,384,142,40],wShr:[UW/2+120,384,142,40],cGo:[UW/2-100,H-74,200,50],adGo:[UW-226,384,210,40],noAd:[148,404,196,34],rstP:[352,404,120,34],priv:[480,404,116,34],delA:[UW-196,404,176,34],cMenu:[UW-130,14,110,36],prep:[300,372,200,38],introGo:[270,370,260,44],gm0:[24,76,144,266],gm1:[176,76,144,266],gm2:[328,76,144,266],gm3:[480,76,144,266],gm4:[632,76,144,266],pSt:[560,394,210,44],fr:[190,14,76,30],fAdd:[600,18,170,34],fl0:[400,18,40,34],fl1:[520,18,40,34],fup:[736,64,40,40],fdn:[736,326,40,40],iYes:[230,252,160,42],iNo:[410,252,160,42],oNo:[320,286,160,40],mRm:[300,326,200,44],fName:[300,220,200,44],it0:[300,16,130,32],it1:[440,16,130,32],it2:[580,16,180,32]};
 /* round thumb buttons near the bottom corners (the whole screen side is still the touch area) */
 const btnC=right=>[right?W-48-IR:48+IL,H-52-Math.min(IB,10),32],jumpC=()=>btnC(prog.lefty),ghostC=()=>btnC(!prog.lefty);
 const cpRect=()=>prog.lefty?[W-174-IR-162,H-52-IB,150,32]:[14+IL+172,H-52-IB,150,32];
@@ -1235,7 +1237,7 @@ function act(px,py){
   if(state==='intro'){if(k||inR(B.introGo,px,py)||performance.now()-introT>900)introGo();return}
   if(state==='pause'){if(k||inR(B.resume,px,py))resume();else if(!mp&&inR(B.prst,px,py))restartRun();else if(inR(B.pmenu,px,py)){if(mp)mpLeave();else state='menu'}else if(inR(tglR(PY.snd),px,py))toggleMute();else if(inR(tglR(PY.btn),px,py))swapBtns();else if(volHit(PY.mus,'musV',px,py)||volHit(PY.sfx,'sfxV',px,py)){}else if(inR(B.prep,px,py))openReport();return}
   if(state==='menu'){
-    if(insMsgT>performance.now()){insMsgT=0;return}
+    if(insMsgT>performance.now()){if(insMode==='store'&&!k&&inR(B.insS,px,py)){sfx('click');location.href=APPSTORE}insMsgT=0;return}
     if(insCard){const y=!k&&inR(B.insY,px,py);if(k||y||inR(B.insN,px,py)){insCard=false;prog.insAsk=(prog.insAsk||0)+1;prog.insAt=Date.now();saveP();sfx('click');if(y)insGo()}return}
     if(k){startRun(false,false);return}
     if(inR(B.set,px,py)){state='settings';sfx('click')}
@@ -2562,7 +2564,7 @@ function draw(){
     dot(34,59,6,'#ffe14d');txt(String(prog.coins),46,64,14,'#ffe14d','left');g.font='bold 14px ui-monospace,Menlo,monospace';const cwid=g.measureText(String(prog.coins)).width;
     if(streakNow()>0)txt('STREAK '+streakNow()+'d',62+cwid,64,13,'#ffa24a','left');
     btnR(B.set,'SETTINGS','#7df',12);btnR(B.info,'INFO','#7df',12);
-    if(canInstall())btnR(B.inst,'INSTALL APP','#ffe14d',12);
+    if(canInstall())btnR(B.inst,iosStore?'GET ON APP STORE':'INSTALL APP','#ffe14d',iosStore?11:12);
     if(SB_CFG.url&&prog.done>=5){btnR(B.fr,'FRIENDS','#f3d',12);const fo=frs().filter(f=>frOn(f.id)).length;if(fo){dot(B.fr[0]+B.fr[2]-2,B.fr[1]+2,8,'#5f8');txt(String(fo),B.fr[0]+B.fr[2]-2,B.fr[1]+6,10,'#062')}}
     /* backup reminder for everyone: the online copy is tied to this browser, so clearing it (or iPhone Safari's 7-day clean-up) still loses progress without the code */
     {const nw=!prog.done&&!prog.coins,pl=.6+.4*Math.sin(performance.now()/300);
@@ -2603,12 +2605,17 @@ function draw(){
     badge(B.ach[0]+B.ach[2]-6,B.ach[1]+4,achReady())}
     if(prog.done>=3)txt('DAILY MISSION: '+mission.t+(prog.mDone===todays?'  ✓ done':'  (+25 coins)'),UW/2,438,13,prog.mDone===todays?'#5f8':'#ffe14d');
     if(insCard&&insMsgT<=performance.now()){g.fillStyle='rgba(5,8,20,.8)';g.fillRect(-OX,0,W,H);g.fillStyle='#0d1328';g.fillRect(150,110,500,230);g.strokeStyle='#ffe14d';g.lineWidth=2;g.strokeRect(150,110,500,230);
-      char(UW/2,152,40,-1,0,1);txt('GET HUMDASH ON YOUR HOME SCREEN',UW/2,196,17,'#ffe14d');
-      txt('Opens full screen like an app  •  plays offline',UW/2,222,13,'#fff');txt('Bonus: +100 coins the first time you open it from there!',UW/2,246,13,'#5f8');
-      btnR(B.insY,'INSTALL','#ffe14d',18);btnR(B.insN,'NOT NOW','#789',14)}
+      char(UW/2,152,40,-1,0,1);if(iosStore){txt('HUMDASH IS ON THE APP STORE',UW/2,196,17,'#ffe14d');txt('Full screen  •  plays offline  •  free',UW/2,222,13,'#fff');txt('Bring your levels, coins and name with SAVE / RESTORE',UW/2,246,13,'#5f8')}else{txt('GET HUMDASH ON YOUR HOME SCREEN',UW/2,196,17,'#ffe14d');
+      txt('Opens full screen like an app  •  plays offline',UW/2,222,13,'#fff');txt('Bonus: +100 coins the first time you open it from there!',UW/2,246,13,'#5f8')}
+      btnR(B.insY,iosStore?'GET IT':'INSTALL','#ffe14d',18);btnR(B.insN,'NOT NOW','#789',14)}
     if(insMsgT>performance.now()){g.fillStyle='rgba(5,8,20,.8)';g.fillRect(-OX,0,W,H);g.fillStyle='#0d1328';g.fillRect(120,100,560,250);g.strokeStyle=insMode==='thanks'?'#5f8':'#ffe14d';g.lineWidth=2;g.strokeRect(120,100,560,250);
       if(insMode==='thanks'){char(UW/2,170,56,-1,0,1);txt('THANKS FOR INSTALLING!',UW/2,236,22,'#5f8');txt('+100 coins',UW/2,268,20,'#ffe14d');
         if(insSync)txt('Your progress'+(myName?' and name ('+myName+')':'')+' came with you',UW/2,306,14,'#cde');else if(!(prog.done>0))txt('Played in the browser before? Go to SETTINGS → SAVE / RESTORE and paste your save code',UW/2,306,12,'#9ab')}
+      else if(insMode==='store'){txt('GET HUMDASH ON THE APP STORE',UW/2,134,18,'#ffe14d');const cw=(prog.done||0)>0;
+        if(cw){txt('To bring your progress over:',UW/2,170,14,'#cde');txt('1. Your save code is copied (or SETTINGS → SAVE / RESTORE here)',UW/2,198,13,'#fff');
+          txt('2. Install HumDash from the App Store',UW/2,222,13,'#fff');txt('3. In the app: SETTINGS → SAVE / RESTORE → paste the code',UW/2,246,13,'#fff')}
+        else{txt('Full screen  •  plays offline  •  free',UW/2,190,15,'#fff');txt('Same levels, leaderboards and friends',UW/2,220,14,'#cde')}
+        btnR(B.insS,'OPEN APP STORE','#ffe14d',15)}
       else if(insMode==='inapp'){txt('OPEN IN SAFARI FIRST',UW/2,136,20,'#ffe14d');txt("This app's built-in browser can't add games to your home screen.",UW/2,170,13,'#fff');
         txt('1. Tap  •••  (or the compass icon) at the top or bottom',UW/2,204,14,'#fff');txt('2. Choose  "Open in Safari"  (or "Open in browser")',UW/2,230,14,'#fff');txt('3. Tap  INSTALL APP  on the menu there',UW/2,256,14,'#fff')}
       else{txt('ADD HUMDASH TO YOUR HOME SCREEN',UW/2,134,18,'#ffe14d');
